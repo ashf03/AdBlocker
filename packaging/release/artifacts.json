@@ -1,0 +1,7 @@
+{
+  "sourceArchive": "adblock-src.tar.gz",
+  "daemonBinary": "adblockd",
+  "nativeHostBinary": "adblock-nmh",
+  "extensionPackage": "adblock-extension.zip",
+  "checksums": "SHA256SUMS"
+}

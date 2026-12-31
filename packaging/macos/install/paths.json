@@ -1,0 +1,9 @@
+{
+  "binaries": "/usr/local/lib/adblock",
+  "data": "/Library/Application Support/Adblock",
+  "logs": "/Library/Logs/Adblock",
+  "runtime": "/var/run/adblock",
+  "launchDaemon": "/Library/LaunchDaemons/com.adblock.daemon.plist",
+  "chromeNativeHost": "/Library/Google/Chrome/NativeMessagingHosts/com.adblock.host.json",
+  "chromiumNativeHost": "/Library/Application Support/Chromium/NativeMessagingHosts/com.adblock.host.json"
+}

@@ -1,0 +1,15 @@
+{
+  "name": "@adblock/extension",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node --experimental-strip-types --test --test-reporter=spec test/**/*.test.ts"
+  },
+  "dependencies": {
+    "@adblock/engine": "0.0.0",
+    "@adblock/lists": "0.0.0"
+  }
+}

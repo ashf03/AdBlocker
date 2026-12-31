@@ -12,7 +12,7 @@ Open an issue when the work is large enough that design discussion will save was
 
 ## Development standards
 
-Match the existing layout once the implementation lands, and do not add a telemetry endpoint, a remote browsing log, or a new privileged listener without updating the privacy and threat model documents. Filter engine changes need fixtures that show both accepted rules and rejected rules, extension changes need a note on Manifest V3 permission impact, and service changes need a note on install, runtime privilege, and uninstall restoration of DNS settings.
+Match the locked layout in `packages`, `apps`, `tools`, `tests`, and `packaging`, and do not add a telemetry endpoint, a remote browsing log, or a new privileged listener without updating the privacy document. Filter engine changes need fixtures that show both accepted rules and rejected rules, extension changes need a note on Manifest V3 permission impact, and service changes need a note on install, runtime privilege, and uninstall restoration of DNS settings.
 
 ## Review
 
@@ -20,4 +20,4 @@ Maintainers review for correctness, security, privacy, license compatibility, an
 
 ## Reporting problems
 
-Use the issue templates for defects and feature requests, and report vulnerabilities privately through [SECURITY.md](SECURITY.md).
+Open a public issue for defects and feature requests, and report vulnerabilities privately through [SECURITY.md](SECURITY.md).

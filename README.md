@@ -8,7 +8,15 @@ This repository is maintained by ash manvi and is licensed under the Apache Lice
 
 ## Project status
 
-The repository currently contains the open source foundation for the project, including the license, community standards, security reporting process, privacy commitments, and contribution workflow. Implementation of the filter engine, Chromium extension, and local network service follows the checklist kept in the local planning document.
+The repository currently contains the open source foundation and the locked production layout. Filter compilation, full list subscriptions, and DNS query handling continue from that layout.
+
+## Layout
+
+The shared TypeScript filter engine lives in `packages/engine`, and it owns the compiled artifact model plus the Chromium declarativeNetRequest quotas that later compilation must respect. List catalog and update tooling live in `packages/lists` and `tools/compile-lists`, with the catalog file at `packages/lists/catalog/default.json` and downloaded material kept under `var/lists`. The versioned local control protocol lives in `packages/control` and is shared by the native host and the daemon.
+
+The Chromium extension lives in `apps/extension` and is a Manifest V3 package with a background service worker, cosmetic content script, popup, settings page, element picker, and request log. The local DNS and network service lives in `apps/daemon` as the `adblockd` process, and the Chromium native messaging host lives in `apps/native-host` as `adblock-nmh`. Release packaging lives in `packaging`, including the macOS launch daemon, native messaging manifest, install paths, and artifact names, while `tools/package-release` checks that those inputs are present before a release is assembled.
+
+Tests sit beside the packages they cover, and `tests/integration` checks that the locked component paths remain present.
 
 ## Goals
 

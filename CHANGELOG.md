@@ -4,4 +4,4 @@ All notable changes to Adblock will be recorded in this file. The format follows
 
 ## Unreleased
 
-The repository now contains the open source foundation, including the Apache License, Version 2.0, with copyright held by ash manvi, community standards, security and privacy documents, contribution guidance, and the local planning checklist that tracks the remaining production work.
+The repository now contains the open source foundation, including the Apache License, Version 2.0, with copyright held by ash manvi, community standards, security and privacy documents, and contribution guidance. The production layout is locked for the shared filter engine, Chromium extension, local DNS service, native messaging host, list tooling, tests, and release packaging.

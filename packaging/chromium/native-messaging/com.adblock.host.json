@@ -1,0 +1,9 @@
+{
+  "name": "com.adblock.host",
+  "description": "Adblock native messaging host",
+  "path": "/usr/local/lib/adblock/adblock-nmh",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://ADBLOCK_EXTENSION_ID/"
+  ]
+}

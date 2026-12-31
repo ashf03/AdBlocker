@@ -76,3 +76,4 @@ temp/
 # Filter list caches downloaded during development
 .lists-cache/
 lists/cache/
+var/

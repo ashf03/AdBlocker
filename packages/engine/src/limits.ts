@@ -1,0 +1,14 @@
+// Copyright 2026 ash manvi. Licensed under the Apache License, Version 2.0.
+
+export const CHROMIUM_DNR_LIMITS = {
+  guaranteedMinimumStaticRules: 30000,
+  maxStaticRulesets: 100,
+  maxEnabledStaticRulesets: 50,
+  maxDynamicRules: 30000,
+  maxUnsafeDynamicRules: 5000,
+  maxSessionRules: 5000,
+  maxRegexRules: 1000,
+  maxDisabledStaticRules: 5000
+} as const;
+
+export const COMPILED_ARTIFACT_VERSION = 1;

@@ -1,0 +1,11 @@
+{
+  "name": "@adblock/package-release",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "package": "node ./dist/src/package.js",
+    "build": "tsc -p tsconfig.json"
+  }
+}

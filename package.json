@@ -1,0 +1,29 @@
+{
+  "name": "adblock",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Open source Chromium extension and local DNS filter maintained by ash manvi.",
+  "license": "Apache-2.0",
+  "author": "ash manvi",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/engine",
+    "packages/lists",
+    "apps/extension",
+    "tools/compile-lists",
+    "tools/package-release"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present && node --experimental-strip-types --test tests/integration/layout.test.ts",
+    "compile-lists": "npm run compile --workspace=@adblock/compile-lists",
+    "package-release": "npm run package --workspace=@adblock/package-release"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2"
+  }
+}
