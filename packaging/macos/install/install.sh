@@ -32,15 +32,18 @@ if ! dscl . -read /Users/_adblock >/dev/null 2>&1; then
 fi
 
 mkdir -p "${PREFIX}" "${DATA_DIR}" "${LOG_DIR}" "${RUN_DIR}"
+chown _adblock:_adblock "${DATA_DIR}" "${LOG_DIR}" "${RUN_DIR}"
 install -m 755 "${ROOT}/bin/adblockd" "${PREFIX}/adblockd"
 install -m 755 "${ROOT}/bin/adblock-nmh" "${PREFIX}/adblock-nmh"
 install -m 755 "${ROOT}/packaging/chromium/refresh-lists.sh" "${PREFIX}/refresh-lists"
 install -m 755 "${ROOT}/packaging/macos/install/dns.sh" "${PREFIX}/dns.sh"
 install -m 755 "${ROOT}/packaging/macos/install/dns-watchdog.sh" "${PREFIX}/dns-watchdog.sh"
 install -m 644 "${ROOT}/packaging/macos/config.json" "${DATA_DIR}/config.json"
+chown _adblock:_adblock "${DATA_DIR}/config.json"
 if [ -f "${ROOT}/var/daemon/hostnames.json" ]; then
   install -m 644 "${ROOT}/var/daemon/hostnames.json" "${DATA_DIR}/hostnames.json"
 fi
+chown -R _adblock:_adblock "${DATA_DIR}" "${LOG_DIR}" "${RUN_DIR}"
 install -m 644 "${ROOT}/packaging/macos/launchd/com.adblock.daemon.plist" /Library/LaunchDaemons/com.adblock.daemon.plist
 install -m 644 "${ROOT}/packaging/macos/launchd/com.adblock.dns-watchdog.plist" /Library/LaunchDaemons/com.adblock.dns-watchdog.plist
 if [ -f "${ROOT}/var/package/allowed-origins.txt" ]; then

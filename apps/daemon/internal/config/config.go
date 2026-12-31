@@ -11,12 +11,15 @@ import (
 )
 
 type Config struct {
-	ListenAddr         string   `json:"listenAddr"`
-	ControlSocket      string   `json:"controlSocket"`
-	DataDir            string   `json:"dataDir"`
-	UpstreamServers    []string `json:"upstreamServers"`
-	DropUser           string   `json:"dropUser"`
-	DNSReady           bool     `json:"dnsReady"`
+	ListenAddr      string   `json:"listenAddr"`
+	ControlSocket   string   `json:"controlSocket"`
+	DataDir         string   `json:"dataDir"`
+	UpstreamServers []string `json:"upstreamServers"`
+	UpstreamMode    string   `json:"upstreamMode"`
+	DoTServers      []string `json:"dotServers"`
+	DoHURL          string   `json:"dohURL"`
+	DropUser        string   `json:"dropUser"`
+	DNSReady        bool     `json:"dnsReady"`
 }
 
 func Default() Config {
@@ -25,8 +28,11 @@ func Default() Config {
 		ControlSocket:   control.DefaultControlSocket,
 		DataDir:         "/Library/Application Support/Adblock",
 		UpstreamServers: []string{"1.1.1.1:53", "9.9.9.9:53"},
+		UpstreamMode:    "plain",
+		DoTServers:      []string{"1.1.1.1:853", "9.9.9.9:853"},
+		DoHURL:          "https://cloudflare-dns.com/dns-query",
 		DropUser:        "_adblock",
-		DNSReady:        false,
+		DNSReady:        true,
 	}
 }
 
@@ -44,6 +50,17 @@ func Load(path string) (Config, error) {
 	}
 	if cfg.ListenAddr == "" || cfg.ControlSocket == "" || cfg.DataDir == "" || len(cfg.UpstreamServers) == 0 {
 		return Config{}, fmt.Errorf("config is missing a required field")
+	}
+	if cfg.UpstreamMode == "" {
+		cfg.UpstreamMode = "plain"
+	}
+	switch cfg.UpstreamMode {
+	case "plain", "dot", "doh":
+	default:
+		return Config{}, fmt.Errorf("upstream mode %q is not supported", cfg.UpstreamMode)
+	}
+	if cfg.UpstreamMode == "doh" && cfg.DoHURL == "" {
+		return Config{}, fmt.Errorf("DNS over HTTPS requires dohURL")
 	}
 	return cfg, nil
 }

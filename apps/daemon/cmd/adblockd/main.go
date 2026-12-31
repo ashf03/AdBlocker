@@ -12,12 +12,16 @@ import (
 	"path/filepath"
 	"time"
 
+	"adblock/apps/daemon/internal/auth"
 	"adblock/apps/daemon/internal/bind"
 	"adblock/apps/daemon/internal/blocklist"
 	"adblock/apps/daemon/internal/config"
 	controlserver "adblock/apps/daemon/internal/control"
 	"adblock/apps/daemon/internal/privilege"
+	"adblock/apps/daemon/internal/querylog"
+	"adblock/apps/daemon/internal/resolver"
 	"adblock/apps/daemon/internal/runtime"
+	"adblock/apps/daemon/internal/upstream"
 	"adblock/packages/control"
 )
 
@@ -26,14 +30,18 @@ const defaultConfigPath = "/Library/Application Support/Adblock/config.json"
 func main() {
 	configPath := flag.String("config", defaultConfigPath, "path to the daemon JSON configuration")
 	health := flag.Bool("health", false, "query the local control socket and exit")
+	queryLog := flag.Bool("query-log", false, "print the local DNS query log and exit")
+	clearQueryLog := flag.Bool("clear-query-log", false, "erase the local DNS query log and exit")
+	enableQueryLog := flag.Bool("enable-query-log", false, "enable the local DNS query log and exit")
+	disableQueryLog := flag.Bool("disable-query-log", false, "disable the local DNS query log and exit")
 	flag.Parse()
 
 	cfg, err := loadConfig(*configPath)
 	if err != nil {
 		log.Fatalf("load config: %v", err)
 	}
-	if *health {
-		if err := printHealth(cfg.ControlSocket); err != nil {
+	if *health || *queryLog || *clearQueryLog || *enableQueryLog || *disableQueryLog {
+		if err := runClient(cfg, *health, *queryLog, *clearQueryLog, *enableQueryLog, *disableQueryLog); err != nil {
 			fmt.Fprintf(os.Stderr, "%v\n", err)
 			os.Exit(1)
 		}
@@ -45,6 +53,11 @@ func main() {
 	}
 	if err := os.MkdirAll(filepath.Dir(cfg.ControlSocket), 0o755); err != nil {
 		log.Fatalf("create runtime directory: %v", err)
+	}
+
+	token, err := auth.LoadOrCreate(cfg.DataDir)
+	if err != nil {
+		log.Fatalf("control token: %v", err)
 	}
 
 	var sockets *bind.Sockets
@@ -72,7 +85,30 @@ func main() {
 	if err := state.LoadPolicy(policyPath); err != nil {
 		log.Fatalf("load policy: %v", err)
 	}
-	server := controlserver.New(cfg.ControlSocket, state, list, hostPath, policyPath, cfg.DNSReady)
+	logStore, err := querylog.Open(cfg.DataDir)
+	if err != nil {
+		log.Fatalf("open query log: %v", err)
+	}
+	if sockets != nil {
+		client := upstream.New(upstream.Config{
+			Mode:       cfg.UpstreamMode,
+			Servers:    cfg.UpstreamServers,
+			DoTServers: cfg.DoTServers,
+			DoHURL:     cfg.DoHURL,
+		})
+		resolver.New(sockets, list, state, client, logStore).Start()
+		log.Printf("adblockd serving DNS with %s upstream", cfg.UpstreamMode)
+	}
+	server := controlserver.New(controlserver.Options{
+		Socket:     cfg.ControlSocket,
+		State:      state,
+		Blocklist:  list,
+		HostPath:   hostPath,
+		PolicyPath: policyPath,
+		DNSReady:   cfg.DNSReady,
+		Token:      token,
+		QueryLog:   logStore,
+	})
 	log.Printf("adblockd control socket listening on %s", cfg.ControlSocket)
 	if err := server.ListenAndServe(); err != nil {
 		log.Fatalf("control server: %v", err)
@@ -90,13 +126,34 @@ func loadConfig(path string) (config.Config, error) {
 	return config.Config{}, err
 }
 
-func printHealth(socket string) error {
-	conn, err := net.DialTimeout("unix", socket, 2*time.Second)
+func runClient(cfg config.Config, health, queryLog, clearQueryLog, enableQueryLog, disableQueryLog bool) error {
+	token, err := auth.Load(cfg.DataDir)
+	if err != nil {
+		return err
+	}
+	switch {
+	case health:
+		return printResponse(cfg, token, control.Request{Version: control.APIVersion, ID: "health", Command: control.CommandHealth})
+	case queryLog:
+		return printResponse(cfg, token, control.Request{Version: control.APIVersion, ID: "query-log", Command: control.CommandQueryLog})
+	case clearQueryLog:
+		return printResponse(cfg, token, control.Request{Version: control.APIVersion, ID: "clear-query-log", Command: control.CommandClearQueryLog})
+	case enableQueryLog:
+		return printResponse(cfg, token, control.Request{Version: control.APIVersion, ID: "enable-query-log", Command: control.CommandSetQueryLog, Payload: map[string]any{"enabled": true}})
+	case disableQueryLog:
+		return printResponse(cfg, token, control.Request{Version: control.APIVersion, ID: "disable-query-log", Command: control.CommandSetQueryLog, Payload: map[string]any{"enabled": false}})
+	default:
+		return nil
+	}
+}
+
+func printResponse(cfg config.Config, token string, req control.Request) error {
+	conn, err := net.DialTimeout("unix", cfg.ControlSocket, 2*time.Second)
 	if err != nil {
 		return fmt.Errorf("connect to control socket: %w", err)
 	}
 	defer conn.Close()
-	req := control.Request{Version: control.APIVersion, ID: "health", Command: control.CommandHealth}
+	req.Token = token
 	if err := json.NewEncoder(conn).Encode(req); err != nil {
 		return err
 	}
@@ -105,7 +162,7 @@ func printHealth(socket string) error {
 		return err
 	}
 	if !resp.OK {
-		return fmt.Errorf("health failed: %s", resp.Error)
+		return fmt.Errorf("%s failed: %s", req.Command, resp.Error)
 	}
 	encoded, err := json.Marshal(resp)
 	if err != nil {

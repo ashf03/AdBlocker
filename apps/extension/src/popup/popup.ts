@@ -141,6 +141,7 @@ async function renderSettings(): Promise<void> {
   requireElement<HTMLButtonElement>("toggle-log").textContent = state.requestLogEnabled
     ? "Turn request logging off"
     : "Turn request logging on";
+  await renderQueryLog();
   requireElement<HTMLSelectElement>("update-cadence").value = String(state.updateCadenceHours);
   const subscriptionList = requireElement<HTMLUListElement>("list-subscriptions");
   subscriptionList.replaceChildren();
@@ -213,6 +214,8 @@ function renderPreview(): void {
   requireElement<HTMLParagraphElement>("compile-report").textContent =
     "328000 network rules are packaged, and 192405 lines were rejected during compilation";
   requireElement<HTMLParagraphElement>("native-status").textContent = nativeStatusLabel(false, false);
+  requireElement<HTMLButtonElement>("toggle-query-log").textContent = "Turn DNS query logging on";
+  requireElement<HTMLPreElement>("query-log").textContent = "The local network service is not reachable, so the DNS query log cannot be read";
   document.body.dataset.mood = "active";
   requireElement<HTMLSelectElement>("update-cadence").value = "12";
   const subscriptionList = requireElement<HTMLUListElement>("list-subscriptions");
@@ -318,6 +321,57 @@ async function openLogger(): Promise<void> {
   await chrome.tabs.create({ url: chrome.runtime.getURL("src/logger/logger.html") });
 }
 
+function formatQueryLog(payload: Record<string, unknown> | undefined): string {
+  const entries = Array.isArray(payload?.entries) ? payload.entries : [];
+  if (entries.length === 0) {
+    return "No DNS queries have been recorded";
+  }
+  return entries
+    .slice()
+    .reverse()
+    .map((entry) => {
+      if (!entry || typeof entry !== "object") {
+        return "";
+      }
+      const record = entry as { name?: unknown; blocked?: unknown; reason?: unknown };
+      const name = typeof record.name === "string" ? record.name : "unknown name";
+      const reason = typeof record.reason === "string" ? record.reason : "recorded";
+      return `${record.blocked === true ? "blocked" : "allowed"} ${name} (${reason})`;
+    })
+    .filter((line) => line !== "")
+    .join("\n");
+}
+
+async function renderQueryLog(): Promise<void> {
+  const toggle = requireElement<HTMLButtonElement>("toggle-query-log");
+  const log = requireElement<HTMLPreElement>("query-log");
+  const response = (await chrome.runtime.sendMessage({ type: "adblock.queryLog" })) as
+    | { ok?: boolean; payload?: Record<string, unknown> }
+    | undefined;
+  if (!response?.ok) {
+    toggle.textContent = "Turn DNS query logging on";
+    log.textContent = "The local network service is not reachable, so the DNS query log cannot be read";
+    return;
+  }
+  const enabled = response.payload?.enabled === true;
+  toggle.textContent = enabled ? "Turn DNS query logging off" : "Turn DNS query logging on";
+  log.textContent = formatQueryLog(response.payload);
+}
+
+async function toggleQueryLog(): Promise<void> {
+  const current = (await chrome.runtime.sendMessage({ type: "adblock.queryLog" })) as
+    | { ok?: boolean; payload?: Record<string, unknown> }
+    | undefined;
+  const enabled = current?.payload?.enabled === true;
+  await chrome.runtime.sendMessage({ type: "adblock.setQueryLog", enabled: !enabled });
+  await render();
+}
+
+async function clearQueryLog(): Promise<void> {
+  await chrome.runtime.sendMessage({ type: "adblock.clearQueryLog" });
+  await render();
+}
+
 async function toggleRequestLog(): Promise<void> {
   const state = await readState();
   await writeState({ ...state, requestLogEnabled: !state.requestLogEnabled });
@@ -380,6 +434,16 @@ requireElement<HTMLButtonElement>("open-logger").addEventListener("click", () =>
 requireElement<HTMLButtonElement>("toggle-log").addEventListener("click", () => {
   if (extensionReady()) {
     void toggleRequestLog();
+  }
+});
+requireElement<HTMLButtonElement>("toggle-query-log").addEventListener("click", () => {
+  if (extensionReady()) {
+    void toggleQueryLog();
+  }
+});
+requireElement<HTMLButtonElement>("clear-query-log").addEventListener("click", () => {
+  if (extensionReady()) {
+    void clearQueryLog();
   }
 });
 requireElement<HTMLButtonElement>("refresh-lists").addEventListener("click", () => {

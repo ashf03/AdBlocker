@@ -18,7 +18,10 @@ func TestDefaultConfigUsesLockedPaths(t *testing.T) {
 	if cfg.DropUser != "_adblock" {
 		t.Fatalf("unexpected drop user %s", cfg.DropUser)
 	}
-	if cfg.DNSReady {
-		t.Fatal("expected DNS serving to stay off until the resolver is implemented")
+	if !cfg.DNSReady {
+		t.Fatal("expected DNS serving to be ready once the resolver is implemented")
+	}
+	if cfg.UpstreamMode != "plain" {
+		t.Fatalf("unexpected upstream mode %s", cfg.UpstreamMode)
 	}
 }

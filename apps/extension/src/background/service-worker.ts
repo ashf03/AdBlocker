@@ -3,11 +3,12 @@
 import { loadPackagedArtifacts } from "../shared/artifacts.js";
 import { cosmeticFilterFor } from "../shared/picker.js";
 import { loadPackagedCatalog, resolveEnabledListIds } from "../shared/lists.js";
+import { NATIVE_COMMANDS } from "../shared/native.js";
 import { DEFAULT_STATE, STORAGE_KEY, hostFromUrl } from "../shared/state.js";
 import { readState, writeState } from "../shared/storage.js";
 import { applyContentScripts } from "./injection.js";
 import { clearRequestLog, startRequestLogger, syncRequestLogFlag } from "./logger.js";
-import { readNativeHealth } from "./native.js";
+import { readNativeHealth, sendNativeCommand } from "./native.js";
 import { applyExtensionPolicy, syncNativePolicy } from "./policy.js";
 import { enableCompiledRulesets } from "./rulesets.js";
 import { LIST_UPDATE_ALARM, refreshListsFromNativeHost, scheduleListUpdates } from "./updates.js";
@@ -199,6 +200,30 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     }
     if (message.type === "adblock.clearRequestLog") {
       void clearRequestLog().then(() => sendResponse({ ok: true }));
+      return true;
+    }
+    if (message.type === "adblock.queryLog") {
+      sendNativeCommand(NATIVE_COMMANDS.queryLog)
+        .then((response) => sendResponse(response))
+        .catch((error: unknown) => {
+          sendResponse({ ok: false, error: error instanceof Error ? error.message : "query log failed" });
+        });
+      return true;
+    }
+    if (message.type === "adblock.setQueryLog" && "enabled" in message) {
+      sendNativeCommand(NATIVE_COMMANDS.setQueryLog, { enabled: message.enabled === true })
+        .then((response) => sendResponse(response))
+        .catch((error: unknown) => {
+          sendResponse({ ok: false, error: error instanceof Error ? error.message : "query log update failed" });
+        });
+      return true;
+    }
+    if (message.type === "adblock.clearQueryLog") {
+      sendNativeCommand(NATIVE_COMMANDS.clearQueryLog)
+        .then((response) => sendResponse(response))
+        .catch((error: unknown) => {
+          sendResponse({ ok: false, error: error instanceof Error ? error.message : "query log clear failed" });
+        });
       return true;
     }
   }

@@ -18,6 +18,7 @@ type Request struct {
 	Version int            `json:"version"`
 	ID      string         `json:"id"`
 	Command string         `json:"command"`
+	Token   string         `json:"token,omitempty"`
 	Payload map[string]any `json:"payload,omitempty"`
 }
 
@@ -30,12 +31,15 @@ type Response struct {
 }
 
 const (
-	CommandHealth      = "health"
-	CommandStats       = "stats"
-	CommandPause       = "pause"
-	CommandResume      = "resume"
-	CommandAllowlist   = "allowlist"
-	CommandRefreshList = "refresh_lists"
+	CommandHealth        = "health"
+	CommandStats         = "stats"
+	CommandPause         = "pause"
+	CommandResume        = "resume"
+	CommandAllowlist     = "allowlist"
+	CommandRefreshList   = "refresh_lists"
+	CommandQueryLog      = "query_log"
+	CommandSetQueryLog   = "set_query_log"
+	CommandClearQueryLog = "clear_query_log"
 )
 
 func DecodeRequest(raw []byte) (Request, error) {
@@ -50,7 +54,7 @@ func DecodeRequest(raw []byte) (Request, error) {
 		return Request{}, fmt.Errorf("request id is required")
 	}
 	switch req.Command {
-	case CommandHealth, CommandStats, CommandPause, CommandResume, CommandAllowlist, CommandRefreshList:
+	case CommandHealth, CommandStats, CommandPause, CommandResume, CommandAllowlist, CommandRefreshList, CommandQueryLog, CommandSetQueryLog, CommandClearQueryLog:
 		return req, nil
 	default:
 		return Request{}, fmt.Errorf("unknown command %q", req.Command)

@@ -69,6 +69,8 @@ test("the popup document shows protection state, the current tab blocked count, 
   assert.equal(html.includes('id="pick-element"'), true);
   assert.equal(html.includes('id="open-logger"'), true);
   assert.equal(html.includes('id="toggle-log"'), true);
+  assert.equal(html.includes('id="toggle-query-log"'), true);
+  assert.equal(html.includes('id="clear-query-log"'), true);
   assert.equal(html.includes('src="lib/rough.js"'), true);
   assert.equal(html.includes('id="mascot"'), true);
   assert.equal(html.includes('class="holes"'), true);

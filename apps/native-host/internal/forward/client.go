@@ -17,7 +17,11 @@ func Send(socket string, req control.Request) (control.Response, error) {
 		return control.Response{}, fmt.Errorf("connect to daemon: %w", err)
 	}
 	defer conn.Close()
-	if err := conn.SetDeadline(time.Now().Add(3 * time.Second)); err != nil {
+	timeout := 3 * time.Second
+	if req.Command == control.CommandRefreshList {
+		timeout = 30 * time.Second
+	}
+	if err := conn.SetDeadline(time.Now().Add(timeout)); err != nil {
 		return control.Response{}, err
 	}
 	if err := json.NewEncoder(conn).Encode(req); err != nil {

@@ -5,6 +5,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strings"
 
 	"adblock/apps/native-host/internal/forward"
 	"adblock/apps/native-host/internal/origin"
@@ -28,6 +29,7 @@ func main() {
 		socket = value
 	}
 	updater := resolveUpdater()
+	token := loadToken(dataDir)
 	for {
 		raw, err := stdio.ReadMessage(os.Stdin)
 		if err != nil {
@@ -38,6 +40,7 @@ func main() {
 			writeResponse(control.Response{OK: false, Error: err.Error()})
 			continue
 		}
+		req.Token = token
 		if req.Command == control.CommandRefreshList {
 			payload, err := refresh.Apply(req, dataDir, updater)
 			if err != nil {
@@ -104,6 +107,14 @@ func resolveUpdater() string {
 		}
 	}
 	return ""
+}
+
+func loadToken(dataDir string) string {
+	raw, err := os.ReadFile(filepath.Join(dataDir, "control.token"))
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(raw))
 }
 
 func findRepoRoot() string {

@@ -9,7 +9,10 @@ export const NATIVE_COMMANDS = {
   pause: "pause",
   resume: "resume",
   allowlist: "allowlist",
-  refreshLists: "refresh_lists"
+  refreshLists: "refresh_lists",
+  queryLog: "query_log",
+  setQueryLog: "set_query_log",
+  clearQueryLog: "clear_query_log"
 } as const;
 
 export type NativeCommand = (typeof NATIVE_COMMANDS)[keyof typeof NATIVE_COMMANDS];

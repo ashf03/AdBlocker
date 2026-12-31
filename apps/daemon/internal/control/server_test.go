@@ -31,7 +31,7 @@ func TestControlServerAlignsAllowlistPauseAndRefresh(t *testing.T) {
 	if err := list.Load(hostPath); err != nil {
 		t.Fatal(err)
 	}
-	server := New(socket, state, list, hostPath, policyPath, false)
+	server := New(Options{Socket: socket, State: state, Blocklist: list, HostPath: hostPath, PolicyPath: policyPath, Token: "test-token"})
 	listenErr := make(chan error, 1)
 	go func() {
 		listenErr <- server.ListenAndServe()
@@ -52,7 +52,11 @@ func TestControlServerAlignsAllowlistPauseAndRefresh(t *testing.T) {
 		time.Sleep(20 * time.Millisecond)
 	}
 
-	health := roundTrip(t, socket, control.Request{Version: 1, ID: "health", Command: control.CommandHealth})
+	denied := roundTrip(t, socket, control.Request{Version: 1, ID: "health", Command: control.CommandHealth})
+	if denied.OK {
+		t.Fatal("expected an unauthenticated health request to be rejected")
+	}
+	health := roundTrip(t, socket, control.Request{Version: 1, ID: "health", Command: control.CommandHealth, Token: "test-token"})
 	if !health.OK {
 		t.Fatalf("health failed: %s", health.Error)
 	}
@@ -60,16 +64,17 @@ func TestControlServerAlignsAllowlistPauseAndRefresh(t *testing.T) {
 		Version: 1,
 		ID:      "allowlist",
 		Command: control.CommandAllowlist,
+		Token:   "test-token",
 		Payload: map[string]any{"hosts": []any{"example.com"}},
 	})
 	if !allow.OK {
 		t.Fatalf("allowlist failed: %s", allow.Error)
 	}
-	pause := roundTrip(t, socket, control.Request{Version: 1, ID: "pause", Command: control.CommandPause})
+	pause := roundTrip(t, socket, control.Request{Version: 1, ID: "pause", Command: control.CommandPause, Token: "test-token"})
 	if !pause.OK {
 		t.Fatalf("pause failed: %s", pause.Error)
 	}
-	refresh := roundTrip(t, socket, control.Request{Version: 1, ID: "refresh", Command: control.CommandRefreshList})
+	refresh := roundTrip(t, socket, control.Request{Version: 1, ID: "refresh", Command: control.CommandRefreshList, Token: "test-token"})
 	if !refresh.OK {
 		t.Fatalf("refresh failed: %s", refresh.Error)
 	}

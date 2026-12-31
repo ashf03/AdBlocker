@@ -95,6 +95,13 @@
           <h2>Local network service</h2>
           <p id="native-status">Checking the local network service</p>
         </article>
+        <article class="card ink" data-ink="query-log">
+          <h2>DNS query log</h2>
+          <p>The DNS query log stays on this machine and records nothing until you turn it on.</p>
+          <button id="toggle-query-log" class="ink" type="button">Turn DNS query logging on</button>
+          <pre id="query-log" class="note"></pre>
+          <button id="clear-query-log" class="ink" type="button">Clear DNS query log</button>
+        </article>
       </section>
     </main>
     <script src="lib/rough.js"></script>
