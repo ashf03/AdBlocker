@@ -83,10 +83,8 @@ export type CompiledArtifacts = {
     id: string;
     enabled: boolean;
     path: string;
+    ruleCount: number;
   }>;
-  cosmeticCss: string;
-  scriptlets: ScriptletFilter[];
-  hostnames: HostnameRule[];
   report: CompileReport;
 };
 

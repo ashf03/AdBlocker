@@ -607,12 +607,37 @@ export function parseFilterList(text: string): ParsedList {
 
 export function mergeParsedLists(lists: ParsedList[]): ParsedList {
   const merged = emptyParsed();
+  const seenNetwork = new Set<string>();
+  const seenCosmetic = new Set<string>();
+  const seenScriptlets = new Set<string>();
   for (const list of lists) {
-    merged.network.push(...list.network);
-    merged.cosmetic.push(...list.cosmetic);
-    merged.scriptlets.push(...list.scriptlets);
-    merged.hostnames.push(...list.hostnames);
-    merged.rejected.push(...list.rejected);
+    for (const filter of list.network) {
+      if (seenNetwork.has(filter.raw)) {
+        continue;
+      }
+      seenNetwork.add(filter.raw);
+      merged.network.push(filter);
+    }
+    for (const filter of list.cosmetic) {
+      if (seenCosmetic.has(filter.raw)) {
+        continue;
+      }
+      seenCosmetic.add(filter.raw);
+      merged.cosmetic.push(filter);
+    }
+    for (const filter of list.scriptlets) {
+      if (seenScriptlets.has(filter.raw)) {
+        continue;
+      }
+      seenScriptlets.add(filter.raw);
+      merged.scriptlets.push(filter);
+    }
+    for (const rule of list.hostnames) {
+      merged.hostnames.push(rule);
+    }
+    for (const entry of list.rejected) {
+      merged.rejected.push(entry);
+    }
   }
   applyBadfilters(merged);
   return merged;

@@ -1,6 +1,6 @@
 // Copyright 2026 ash manvi. Licensed under the Apache License, Version 2.0.
 
-import { hostFromUrl, isPaused, normalizeHost } from "../shared/state.js";
+import { hostCovered, hostFromUrl, isPaused, normalizeHost } from "../shared/state.js";
 import { readState, writeState } from "../shared/storage.js";
 
 function requireElement<T extends HTMLElement>(id: string): T {
@@ -43,7 +43,7 @@ async function render(): Promise<void> {
   } else {
     reportLabel.textContent = "No compiled list report is available yet";
   }
-  pauseButton.textContent = host && state.pausedHosts.includes(host) ? "Resume on this site" : "Pause on this site";
+  pauseButton.textContent = host && hostCovered(host, state.pausedHosts) ? "Resume on this site" : "Pause on this site";
   pauseButton.disabled = host === null;
   toggleButton.textContent = state.enabled ? "Turn protection off" : "Turn protection on";
 }
@@ -54,8 +54,8 @@ async function togglePause(): Promise<void> {
     return;
   }
   const state = await readState();
-  const pausedHosts = state.pausedHosts.includes(host)
-    ? state.pausedHosts.filter((value) => value !== host)
+  const pausedHosts = hostCovered(host, state.pausedHosts)
+    ? state.pausedHosts.filter((value) => !(host === value || host.endsWith(`.${value}`)))
     : [...state.pausedHosts, normalizeHost(host)];
   await writeState({ ...state, pausedHosts });
   await chrome.runtime.sendMessage({ type: "adblock.applyPolicy" });

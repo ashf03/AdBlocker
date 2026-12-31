@@ -1,6 +1,6 @@
 // Copyright 2026 ash manvi. Licensed under the Apache License, Version 2.0.
 
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { compileFilterTexts, type ListMetadata } from "@adblock/engine";
 import {
   ACTIVE_ARTIFACT_DIR,
@@ -41,11 +41,37 @@ function catalogMetadata(verified: VerifiedList[]): ListMetadata[] {
   }));
 }
 
+async function copyRulesets(activeDir: string, artifactDir: string): Promise<void> {
+  const sourceDir = `${activeDir}/rulesets`;
+  const targetDir = `${artifactDir}/rulesets`;
+  await rm(targetDir, { recursive: true, force: true });
+  await mkdir(targetDir, { recursive: true });
+  for (const name of await readdir(sourceDir)) {
+    await writeFile(`${targetDir}/${name}`, await readFile(`${sourceDir}/${name}`));
+  }
+}
+
+async function publishExtensionManifest(rulesets: Array<{ id: string; enabled: boolean; path: string }>): Promise<void> {
+  const manifestPath = resolveRepoPath("apps/extension/manifest.json");
+  const manifest = JSON.parse(await readFile(manifestPath, "utf8")) as {
+    declarative_net_request?: { rule_resources?: Array<{ id: string; enabled: boolean; path: string }> };
+  };
+  manifest.declarative_net_request = {
+    rule_resources: rulesets.map((ruleset) => ({
+      id: ruleset.id,
+      enabled: ruleset.enabled,
+      path: `artifacts/${ruleset.path}`
+    }))
+  };
+  await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+}
+
 async function publishExtensionArtifacts(): Promise<void> {
   const activeDir = resolveRepoPath(ACTIVE_ARTIFACT_DIR);
   const artifactDir = resolveRepoPath("apps/extension/artifacts");
-  const manifest = JSON.parse(await readFile(`${activeDir}/manifest.json`, "utf8"));
-  const rules = await readFile(`${activeDir}/rulesets/core.json`, "utf8");
+  const manifest = JSON.parse(await readFile(`${activeDir}/manifest.json`, "utf8")) as {
+    staticRulesets: Array<{ id: string; enabled: boolean; path: string }>;
+  };
   const dynamicRules = await readFile(`${activeDir}/dynamic-rules.json`, "utf8");
   const css = await readFile(`${activeDir}/cosmetics.css`, "utf8");
   const cosmetics = await readFile(`${activeDir}/cosmetics.json`, "utf8");
@@ -53,9 +79,9 @@ async function publishExtensionArtifacts(): Promise<void> {
   const scriptletMain = await readFile(`${activeDir}/scriptlet-main.js`, "utf8");
   const report = await readFile(`${activeDir}/report.json`, "utf8");
   const attribution = await readFile(`${activeDir}/ATTRIBUTION.txt`, "utf8");
-  await mkdir(`${artifactDir}/rulesets`, { recursive: true });
+  await mkdir(artifactDir, { recursive: true });
   await writeFile(`${artifactDir}/manifest.json`, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
-  await writeFile(`${artifactDir}/rulesets/core.json`, rules, "utf8");
+  await copyRulesets(activeDir, artifactDir);
   await writeFile(`${artifactDir}/dynamic-rules.json`, dynamicRules, "utf8");
   await writeFile(`${artifactDir}/cosmetics.css`, css, "utf8");
   await writeFile(`${artifactDir}/cosmetics.json`, cosmetics, "utf8");
@@ -64,6 +90,7 @@ async function publishExtensionArtifacts(): Promise<void> {
   await writeFile(`${artifactDir}/report.json`, report, "utf8");
   await writeFile(`${artifactDir}/ATTRIBUTION.txt`, attribution, "utf8");
   await writeRedirectResources();
+  await publishExtensionManifest(manifest.staticRulesets);
 }
 
 async function publishDaemonArtifacts(): Promise<void> {

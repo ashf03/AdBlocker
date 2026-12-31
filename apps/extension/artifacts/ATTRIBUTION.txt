@@ -4,3 +4,171 @@ The Adblock software is licensed under the Apache License, Version 2.0.
 The filter lists below keep the licenses published by their authors.
 Compiled rules derived from those lists remain under the original list licenses.
 Each list is redistributed as a separately licensed artifact with the attribution recorded here.
+
+EasyList
+Identifier: easylist
+Category: advertising
+Default enabled: yes
+Source: https://easylist.to/easylist/easylist.txt
+Homepage: https://easylist.to/
+Authors: The EasyList authors (https://easylist.to/)
+License: GPL-3.0-or-later OR CC-BY-SA-3.0-or-later
+License URL: https://easylist.to/pages/licence.html
+Update cadence: every 24 hours
+Fetched version: 202612311102
+Fetched title: EasyList
+SHA-256: af47493bd231381c025fd241f6a27a5fb041c6729f875c82400de927728d1daa
+
+EasyPrivacy
+Identifier: easyprivacy
+Category: privacy
+Default enabled: yes
+Source: https://easylist.to/easylist/easyprivacy.txt
+Homepage: https://easylist.to/
+Authors: The EasyList authors (https://easylist.to/)
+License: GPL-3.0-or-later OR CC-BY-SA-3.0-or-later
+License URL: https://easylist.to/pages/licence.html
+Update cadence: every 24 hours
+Fetched version: 202612311059
+Fetched title: EasyPrivacy
+SHA-256: d76b4aaf382c17c79ea41a858afda2de38353898f431f9b722d710568f5d5880
+
+uBlock filters
+Identifier: ubo-filters
+Category: advertising
+Default enabled: yes
+Source: https://ublockorigin.github.io/uAssets/filters/filters.txt
+Homepage: https://github.com/uBlockOrigin/uAssets
+Authors: uBlock Origin uAssets contributors
+License: GPL-3.0
+License URL: https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE
+Update cadence: every 24 hours
+Fetched version: unspecified
+Fetched title: uBlock filters
+SHA-256: 36cccdaa98a935ae0b4e777acc61a73cac18578e4dedff86e31db5424e26011c
+
+uBlock filters - Privacy
+Identifier: ubo-privacy
+Category: privacy
+Default enabled: yes
+Source: https://ublockorigin.github.io/uAssets/filters/privacy.txt
+Homepage: https://github.com/uBlockOrigin/uAssets
+Authors: uBlock Origin uAssets contributors
+License: GPL-3.0
+License URL: https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE
+Update cadence: every 24 hours
+Fetched version: unspecified
+Fetched title: uBlock filters – Privacy
+SHA-256: ae85dbaa2f93af4f593ae8373b2fd3c61345295704a9fd981fdcaf6772bd6157
+
+uBlock filters - Badware risks
+Identifier: ubo-badware
+Category: malware
+Default enabled: yes
+Source: https://ublockorigin.github.io/uAssets/filters/badware.txt
+Homepage: https://github.com/uBlockOrigin/uAssets
+Authors: uBlock Origin uAssets contributors
+License: GPL-3.0
+License URL: https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE
+Update cadence: every 24 hours
+Fetched version: unspecified
+Fetched title: uBlock₀ filters – Badware risks
+SHA-256: c65eef44b62be1892184e70a093252b84d6fa95411d5a4b770cde2dfe86b579b
+
+uBlock filters - Unbreak
+Identifier: ubo-unbreak
+Category: compatibility
+Default enabled: yes
+Source: https://ublockorigin.github.io/uAssets/filters/unbreak.txt
+Homepage: https://github.com/uBlockOrigin/uAssets
+Authors: uBlock Origin uAssets contributors
+License: GPL-3.0
+License URL: https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE
+Update cadence: every 24 hours
+Fetched version: unspecified
+Fetched title: uBlock filters – Unbreak
+SHA-256: d0f328e597f518259455ca2ab8cd1066c0af03baa51a84f8c3dfad304adf6837
+
+uBlock filters - Quick fixes
+Identifier: ubo-quick-fixes
+Category: compatibility
+Default enabled: yes
+Source: https://ublockorigin.github.io/uAssets/filters/quick-fixes.txt
+Homepage: https://github.com/uBlockOrigin/uAssets
+Authors: uBlock Origin uAssets contributors
+License: GPL-3.0
+License URL: https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE
+Update cadence: every 8 hours
+Fetched version: unspecified
+Fetched title: uBlock₀ filters – Quick fixes
+SHA-256: 5c51ee69ed0a761ae08db41e1d408c9adfa98fcd51e54ca827744112125e0d20
+
+Online Malicious URL Blocklist
+Identifier: urlhaus-online
+Category: malware
+Default enabled: yes
+Source: https://malware-filter.gitlab.io/malware-filter/urlhaus-filter-online.txt
+Homepage: https://gitlab.com/malware-filter/urlhaus-filter
+Authors: urlhaus-filter by Ming Di Leom, using URLhaus data from abuse.ch
+License: CC0-1.0 AND MIT, with URLhaus data under the abuse.ch terms of use
+License URL: https://gitlab.com/malware-filter/urlhaus-filter#license
+Update cadence: every 12 hours
+Fetched version: 2026-12-31T00:27:03Z
+Fetched title: Online Malicious URL Blocklist
+SHA-256: d6c6820befab16d9ab12243e4fa4da69cb84f4377791cc76027fb9dd2792cfa9
+
+IndianList
+Identifier: indianlist
+Category: regional
+Default enabled: no
+Source: https://easylist-downloads.adblockplus.org/indianlist.txt
+Homepage: https://github.com/mediumkreation/IndianList
+Authors: IndianList authors, including mediumkreation
+License: GPL-3.0-or-later OR CC-BY-SA-3.0
+License URL: https://easylist.to/pages/licence.html
+Update cadence: every 24 hours
+
+EasyList Germany
+Identifier: easylist-germany
+Category: regional
+Default enabled: no
+Source: https://easylist.to/easylistgermany/easylistgermany.txt
+Homepage: https://easylist.to/
+Authors: The EasyList authors (https://easylist.to/)
+License: GPL-3.0-or-later OR CC-BY-SA-3.0-or-later
+License URL: https://easylist.to/pages/licence.html
+Update cadence: every 24 hours
+
+EasyList China
+Identifier: easylist-china
+Category: regional
+Default enabled: no
+Source: https://easylist-downloads.adblockplus.org/easylistchina.txt
+Homepage: https://github.com/easylist/easylistchina
+Authors: EasyList China authors
+License: GPL-3.0-or-later OR CC-BY-SA-3.0
+License URL: https://easylist.to/pages/licence.html
+Update cadence: every 24 hours
+
+Liste FR
+Identifier: liste-fr
+Category: regional
+Default enabled: no
+Source: https://easylist-downloads.adblockplus.org/liste_fr.txt
+Homepage: https://github.com/easylist/listefr
+Authors: Liste FR authors
+License: CC-BY-SA-3.0
+License URL: https://creativecommons.org/licenses/by-sa/3.0/
+Update cadence: every 24 hours
+
+RU AdList
+Identifier: ru-adlist
+Category: regional
+Default enabled: no
+Source: https://easylist-downloads.adblockplus.org/advblock.txt
+Homepage: https://forums.lanik.us/viewforum.php?f=102
+Authors: RU AdList authors
+License: CC-BY-3.0
+License URL: https://creativecommons.org/licenses/by/3.0/
+Update cadence: every 24 hours
+

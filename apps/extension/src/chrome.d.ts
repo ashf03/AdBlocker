@@ -32,16 +32,45 @@ declare namespace chrome {
     function query(queryInfo: { active?: boolean; currentWindow?: boolean }): Promise<Array<{ url?: string }>>;
   }
 
+  namespace alarms {
+    function create(name: string, alarmInfo: { periodInMinutes?: number; delayInMinutes?: number }): void;
+    const onAlarm: {
+      addListener(callback: (alarm: { name: string }) => void): void;
+    };
+  }
+
+  namespace scripting {
+    type RegisteredContentScript = {
+      id: string;
+      matches?: string[];
+      excludeMatches?: string[];
+      js?: string[];
+      runAt?: "document_start" | "document_end" | "document_idle";
+      allFrames?: boolean;
+      persistAcrossSessions?: boolean;
+      world?: "ISOLATED" | "MAIN";
+    };
+    function registerContentScripts(scripts: RegisteredContentScript[]): Promise<void>;
+    function unregisterContentScripts(filter?: { ids?: string[] }): Promise<void>;
+    function getRegisteredContentScripts(filter?: { ids?: string[] }): Promise<RegisteredContentScript[]>;
+  }
+
   namespace declarativeNetRequest {
     type Rule = {
       id: number;
       priority?: number;
-      action: { type: string };
+      action: { type: string; redirect?: { extensionPath: string } };
       condition: Record<string, unknown>;
     };
     function updateSessionRules(options: { removeRuleIds?: number[]; addRules?: Rule[] }): Promise<void>;
     function updateDynamicRules(options: { removeRuleIds?: number[]; addRules?: Rule[] }): Promise<void>;
+    function updateEnabledRulesets(options: {
+      enableRulesetIds?: string[];
+      disableRulesetIds?: string[];
+    }): Promise<void>;
     function getDynamicRules(): Promise<Rule[]>;
     function getSessionRules(): Promise<Rule[]>;
+    function getEnabledRulesets(): Promise<string[]>;
+    function getAvailableStaticRuleCount(): Promise<number>;
   }
 }

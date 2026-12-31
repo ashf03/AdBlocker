@@ -15,7 +15,9 @@ export const CHROMIUM_DNR_LIMITS = {
 } as const;
 
 export const COMPILE_QUOTAS = {
-  staticRules: CHROMIUM_DNR_LIMITS.guaranteedMinimumStaticRules,
+  staticRules: CHROMIUM_DNR_LIMITS.globalStaticRulePool,
+  guaranteedStaticRules: CHROMIUM_DNR_LIMITS.guaranteedMinimumStaticRules,
+  staticRulesetSize: CHROMIUM_DNR_LIMITS.guaranteedMinimumStaticRules,
   staticRegexRules: CHROMIUM_DNR_LIMITS.maxRegexRules,
   dynamicRules: CHROMIUM_DNR_LIMITS.maxDynamicRules,
   dynamicRegexRules: CHROMIUM_DNR_LIMITS.maxRegexRules,

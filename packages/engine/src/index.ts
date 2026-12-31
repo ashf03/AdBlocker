@@ -2,14 +2,14 @@
 
 export { CHROMIUM_DNR_LIMITS, COMPILE_QUOTAS, COMPILED_ARTIFACT_VERSION } from "./limits.js";
 export { parseFilterList, mergeParsedLists, hostnameFromNetwork, parseDomainList } from "./parse.js";
-export { compileFilterTexts, compileParsedList } from "./compile.js";
+export { compileFilterTexts, compileParsedList, splitStaticRulesets } from "./compile.js";
 export { filterValue, sortFiltersByValue } from "./priority.js";
 export { matchNetwork, filterMatches } from "./match.js";
 export { compileCosmetics, cssForHost, proceduralForHost } from "./cosmetic.js";
 export { canonicalScriptletName, isKnownScriptlet, scriptletLibrarySource } from "./scriptlets.js";
 export { redirectPath } from "./redirects.js";
 export type { ParsedList } from "./parse.js";
-export type { DnrRule, CompiledBundle, CompileQuotaOverride } from "./compile.js";
+export type { DnrRule, CompiledBundle, CompileQuotaOverride, StaticRulesetChunk } from "./compile.js";
 export type { MatchRequest } from "./match.js";
 export type {
   ResourceType,

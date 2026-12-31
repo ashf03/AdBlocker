@@ -1,6 +1,23 @@
 // Copyright 2026 ash manvi. Licensed under the Apache License, Version 2.0.
 
 import { access, readFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+function findRepoRoot(start = dirname(fileURLToPath(import.meta.url))): string {
+  let dir = start;
+  while (true) {
+    if (existsSync(join(dir, "packages/lists/catalog/default.json"))) {
+      return dir;
+    }
+    const parent = dirname(dir);
+    if (parent === dir) {
+      return process.cwd();
+    }
+    dir = parent;
+  }
+}
 
 const requiredPaths = [
   "LICENSE",
@@ -20,10 +37,11 @@ const requiredPaths = [
 ];
 
 async function main(): Promise<void> {
+  const root = findRepoRoot();
   for (const path of requiredPaths) {
-    await access(path);
+    await access(join(root, path));
   }
-  const artifacts = JSON.parse(await readFile("packaging/release/artifacts.json", "utf8")) as Record<string, string>;
+  const artifacts = JSON.parse(await readFile(join(root, "packaging/release/artifacts.json"), "utf8")) as Record<string, string>;
   if (!artifacts.sourceArchive || !artifacts.daemonBinary || !artifacts.nativeHostBinary || !artifacts.extensionPackage || !artifacts.checksums) {
     throw new Error("release artifact names are incomplete");
   }

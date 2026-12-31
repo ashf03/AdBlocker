@@ -35,8 +35,9 @@ async function render(): Promise<void> {
   const report = stored["adblock.compileReport"];
   if (report && typeof report === "object" && report !== null && "acceptedNetwork" in report) {
     const acceptedNetwork = Number((report as { acceptedNetwork: unknown }).acceptedNetwork);
+    const rejectedCount = "rejectedCount" in report ? Number((report as { rejectedCount: unknown }).rejectedCount) : 0;
     const rejectedValue = "rejected" in report ? report.rejected : [];
-    const rejected = Array.isArray(rejectedValue) ? rejectedValue.length : 0;
+    const rejected = rejectedCount > 0 ? rejectedCount : Array.isArray(rejectedValue) ? rejectedValue.length : 0;
     requireElement<HTMLParagraphElement>("compile-report").textContent =
       `${acceptedNetwork} network rules are packaged, and ${rejected} lines were rejected during compilation`;
   } else {

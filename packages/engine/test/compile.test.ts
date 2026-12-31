@@ -69,6 +69,33 @@ test("compilation of public list fragments records versions, stable identifiers,
   assert.equal(first.artifacts.report.quota.staticUsed, first.dnrRules.length);
 });
 
+test("compilation merges large public sized lists without overflowing the call stack", () => {
+  const lines = ["! Title: Scale", "! Version: 1"];
+  for (let i = 0; i < 80000; i += 1) {
+    lines.push(`||ads${i}.example^`);
+  }
+  const compiled = compileFilterTexts([lines.join("\n"), lines.join("\n")], "2026-12-31T00:00:00.000Z");
+  assert.equal(compiled.artifacts.report.quota.staticUsed, 80000);
+  assert.equal(compiled.artifacts.staticRulesets.length, 3);
+  assert.equal(compiled.artifacts.staticRulesets[0]?.id, "core");
+  assert.equal(compiled.artifacts.staticRulesets[0]?.enabled, true);
+  assert.equal(compiled.artifacts.staticRulesets[1]?.enabled, false);
+  assert.equal(compiled.hostnameDocument.hostnames.length > 0, true);
+});
+
+test("compilation splits static rules across packaged rulesets", () => {
+  const lines = ["! Title: Split"];
+  for (let i = 0; i < 30001; i += 1) {
+    lines.push(`||split${i}.example^`);
+  }
+  const compiled = compileFilterTexts([lines.join("\n")], "2026-12-31T00:00:00.000Z");
+  assert.equal(compiled.dnrRules.length, 30001);
+  assert.equal(compiled.staticRulesets.length, 2);
+  assert.equal(compiled.staticRulesets[0]?.ruleCount, 30000);
+  assert.equal(compiled.staticRulesets[1]?.id, "static-1");
+  assert.equal(compiled.staticRulesets[1]?.ruleCount, 1);
+});
+
 test("redirect filters compile onto bundled extension resources", () => {
   const compiled = compileFilterTexts(["||ads.example/banner.js$script,redirect=noop.js\n"], "2026-12-31T00:00:00.000Z");
   assert.equal(compiled.dnrRules[0]?.action.type, "redirect");

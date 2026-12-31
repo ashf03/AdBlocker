@@ -43,9 +43,18 @@ export type CompileQuotaOverride = {
   dynamicRegexRules?: number;
 };
 
+export type StaticRulesetChunk = {
+  id: string;
+  enabled: boolean;
+  path: string;
+  ruleCount: number;
+  rules: DnrRule[];
+};
+
 export type CompiledBundle = {
   artifacts: CompiledArtifacts;
   dnrRules: DnrRule[];
+  staticRulesets: StaticRulesetChunk[];
   dynamicRules: DnrRule[];
   hostnameDocument: {
     version: number;
@@ -124,6 +133,33 @@ function toDnrRule(filter: NetworkFilter, id: number): DnrRule | { reason: strin
   };
 }
 
+export function splitStaticRulesets(rules: DnrRule[], rulesetSize = COMPILE_QUOTAS.staticRulesetSize): StaticRulesetChunk[] {
+  const chunks: StaticRulesetChunk[] = [];
+  const size = Math.max(1, rulesetSize);
+  if (rules.length === 0) {
+    return [{ id: "core", enabled: true, path: "rulesets/core.json", ruleCount: 0, rules: [] }];
+  }
+  for (let offset = 0; offset < rules.length; offset += size) {
+    const slice: DnrRule[] = [];
+    const end = Math.min(rules.length, offset + size);
+    for (let index = offset; index < end; index += 1) {
+      const rule = rules[index];
+      if (rule) {
+        slice.push(rule);
+      }
+    }
+    const ordinal = chunks.length;
+    chunks.push({
+      id: ordinal === 0 ? "core" : `static-${ordinal}`,
+      enabled: ordinal === 0,
+      path: ordinal === 0 ? "rulesets/core.json" : `rulesets/static-${ordinal}.json`,
+      ruleCount: slice.length,
+      rules: slice
+    });
+  }
+  return chunks;
+}
+
 function uniqueHostnames(rules: HostnameRule[]): HostnameRule[] {
   const seen = new Set<string>();
   const out: HostnameRule[] = [];
@@ -177,7 +213,7 @@ export function compileParsedList(
   const staticRegexLimit = quotaOverride.staticRegexRules ?? COMPILE_QUOTAS.staticRegexRules;
   const dynamicRegexLimit = quotaOverride.dynamicRegexRules ?? COMPILE_QUOTAS.dynamicRegexRules;
 
-  const rejected = [...parsed.rejected];
+  const rejected = parsed.rejected.slice();
   const dnrRules: DnrRule[] = [];
   const dynamicRules: DnrRule[] = [];
   const dnsFallback: HostnameRule[] = [];
@@ -226,9 +262,10 @@ export function compileParsedList(
     }
   }
 
-  const hostnames = uniqueHostnames([...parsed.hostnames, ...dnsFallback]);
+  const hostnames = uniqueHostnames(parsed.hostnames.concat(dnsFallback));
   const cosmetics = compileCosmetics(parsed.cosmetic);
   const scriptlets = parsed.scriptlets;
+  const staticRulesets = splitStaticRulesets(dnrRules);
   const report: CompileReport = {
     acceptedNetwork: dnrRules.length + dynamicRules.length,
     acceptedCosmetic: parsed.cosmetic.length,
@@ -258,13 +295,16 @@ export function compileParsedList(
       version: COMPILED_ARTIFACT_VERSION,
       generatedAt,
       lists,
-      staticRulesets: [{ id: "core", enabled: true, path: "rulesets/core.json" }],
-      cosmeticCss: cosmetics.css,
-      scriptlets,
-      hostnames,
+      staticRulesets: staticRulesets.map((ruleset) => ({
+        id: ruleset.id,
+        enabled: ruleset.enabled,
+        path: ruleset.path,
+        ruleCount: ruleset.ruleCount
+      })),
       report
     },
     dnrRules,
+    staticRulesets,
     dynamicRules,
     hostnameDocument: {
       version: COMPILED_ARTIFACT_VERSION,

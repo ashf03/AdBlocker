@@ -14,6 +14,9 @@ test("Chromium declarativeNetRequest quotas stay at the documented Manifest V3 v
   assert.equal(CHROMIUM_DNR_LIMITS.maxSessionRules, 5000);
   assert.equal(CHROMIUM_DNR_LIMITS.maxRegexRules, 1000);
   assert.equal(CHROMIUM_DNR_LIMITS.maxRegexRuleBytes, 2048);
+  assert.equal(COMPILE_QUOTAS.staticRules, 300000);
+  assert.equal(COMPILE_QUOTAS.guaranteedStaticRules, 30000);
+  assert.equal(COMPILE_QUOTAS.staticRulesetSize, 30000);
   assert.equal(COMPILE_QUOTAS.reservedDynamicRulesForUserFilters, 2000);
   assert.equal(COMPILE_QUOTAS.reservedSessionRulesForPolicy, 5000);
 });

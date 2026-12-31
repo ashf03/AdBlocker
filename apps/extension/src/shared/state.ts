@@ -30,6 +30,10 @@ export function hostFromUrl(url: string): string | null {
   }
 }
 
+export function hostCovered(host: string, listed: string[]): boolean {
+  return listed.some((entry) => host === entry || host.endsWith(`.${entry}`));
+}
+
 export function isPaused(state: AdblockState, host: string | null): boolean {
   if (!state.enabled) {
     return true;
@@ -37,5 +41,19 @@ export function isPaused(state: AdblockState, host: string | null): boolean {
   if (host === null) {
     return false;
   }
-  return state.pausedHosts.includes(host) || state.allowedHosts.includes(host);
+  return hostCovered(host, state.pausedHosts) || hostCovered(host, state.allowedHosts);
+}
+
+export function exceptionHosts(state: AdblockState): string[] {
+  const hosts: string[] = [];
+  const seen = new Set<string>();
+  for (const host of [...state.pausedHosts, ...state.allowedHosts]) {
+    const normalized = normalizeHost(host);
+    if (normalized === "" || seen.has(normalized)) {
+      continue;
+    }
+    seen.add(normalized);
+    hosts.push(normalized);
+  }
+  return hosts;
 }

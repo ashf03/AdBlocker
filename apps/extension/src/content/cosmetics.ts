@@ -165,6 +165,23 @@ function emptyDocument(): CosmeticDocument {
   return { generic: [], specific: [], exceptions: [], procedural: [] };
 }
 
+async function loadPackagedCosmetics(): Promise<{ document: CosmeticDocument; css: string }> {
+  try {
+    const [documentResponse, cssResponse] = await Promise.all([
+      fetch(chrome.runtime.getURL("artifacts/cosmetics.json")),
+      fetch(chrome.runtime.getURL("artifacts/cosmetics.css"))
+    ]);
+    const documentModel = documentResponse.ok ? ((await documentResponse.json()) as CosmeticDocument) : emptyDocument();
+    const css = cssResponse.ok ? await cssResponse.text() : "";
+    return {
+      document: Array.isArray(documentModel.generic) ? documentModel : emptyDocument(),
+      css
+    };
+  } catch {
+    return { document: emptyDocument(), css: "" };
+  }
+}
+
 async function run(): Promise<void> {
   const state = await readState();
   const host = hostFromUrl(location.href);
@@ -172,12 +189,9 @@ async function run(): Promise<void> {
     applyCss("");
     return;
   }
-  const stored = await chrome.storage.local.get(["adblock.cosmetics", "adblock.cosmeticCss"]);
-  const packaged =
-    stored["adblock.cosmetics"] && typeof stored["adblock.cosmetics"] === "object"
-      ? (stored["adblock.cosmetics"] as CosmeticDocument)
-      : emptyDocument();
-  const fallbackCss = typeof stored["adblock.cosmeticCss"] === "string" ? stored["adblock.cosmeticCss"] : "";
+  const packagedLoad = await loadPackagedCosmetics();
+  const packaged = packagedLoad.document;
+  const fallbackCss = packagedLoad.css;
   const customCss = state.customFilters
     .filter((line) => line.includes("##") && !line.includes("#@#") && !line.includes("#%#") && !line.includes("#?#"))
     .map((line) => {
