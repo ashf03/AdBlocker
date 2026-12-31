@@ -6,14 +6,15 @@ import {
   ACTIVE_ARTIFACT_DIR,
   CUSTOM_FILTERS_PATH,
   downloadAndVerifyCatalog,
-  loadCatalog
+  loadCatalog,
+  resolveRepoPath
 } from "@adblock/lists";
 import { activateCompiledBundle } from "./activate.js";
 import { writeRedirectResources } from "./redirect-resources.js";
 
 async function readOptional(path: string): Promise<string> {
   try {
-    return await readFile(path, "utf8");
+    return await readFile(resolveRepoPath(path), "utf8");
   } catch (error) {
     const code = error && typeof error === "object" && "code" in error ? error.code : "";
     if (code === "ENOENT") {
@@ -24,30 +25,33 @@ async function readOptional(path: string): Promise<string> {
 }
 
 async function publishExtensionArtifacts(): Promise<void> {
-  const manifest = JSON.parse(await readFile(`${ACTIVE_ARTIFACT_DIR}/manifest.json`, "utf8"));
-  const rules = await readFile(`${ACTIVE_ARTIFACT_DIR}/rulesets/core.json`, "utf8");
-  const dynamicRules = await readFile(`${ACTIVE_ARTIFACT_DIR}/dynamic-rules.json`, "utf8");
-  const css = await readFile(`${ACTIVE_ARTIFACT_DIR}/cosmetics.css`, "utf8");
-  const cosmetics = await readFile(`${ACTIVE_ARTIFACT_DIR}/cosmetics.json`, "utf8");
-  const scriptlets = await readFile(`${ACTIVE_ARTIFACT_DIR}/scriptlets.json`, "utf8");
-  const scriptletMain = await readFile(`${ACTIVE_ARTIFACT_DIR}/scriptlet-main.js`, "utf8");
-  const report = await readFile(`${ACTIVE_ARTIFACT_DIR}/report.json`, "utf8");
-  await mkdir("apps/extension/artifacts/rulesets", { recursive: true });
-  await writeFile("apps/extension/artifacts/manifest.json", `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
-  await writeFile("apps/extension/artifacts/rulesets/core.json", rules, "utf8");
-  await writeFile("apps/extension/artifacts/dynamic-rules.json", dynamicRules, "utf8");
-  await writeFile("apps/extension/artifacts/cosmetics.css", css, "utf8");
-  await writeFile("apps/extension/artifacts/cosmetics.json", cosmetics, "utf8");
-  await writeFile("apps/extension/artifacts/scriptlets.json", scriptlets, "utf8");
-  await writeFile("apps/extension/artifacts/scriptlet-main.js", scriptletMain, "utf8");
-  await writeFile("apps/extension/artifacts/report.json", report, "utf8");
+  const activeDir = resolveRepoPath(ACTIVE_ARTIFACT_DIR);
+  const artifactDir = resolveRepoPath("apps/extension/artifacts");
+  const manifest = JSON.parse(await readFile(`${activeDir}/manifest.json`, "utf8"));
+  const rules = await readFile(`${activeDir}/rulesets/core.json`, "utf8");
+  const dynamicRules = await readFile(`${activeDir}/dynamic-rules.json`, "utf8");
+  const css = await readFile(`${activeDir}/cosmetics.css`, "utf8");
+  const cosmetics = await readFile(`${activeDir}/cosmetics.json`, "utf8");
+  const scriptlets = await readFile(`${activeDir}/scriptlets.json`, "utf8");
+  const scriptletMain = await readFile(`${activeDir}/scriptlet-main.js`, "utf8");
+  const report = await readFile(`${activeDir}/report.json`, "utf8");
+  await mkdir(`${artifactDir}/rulesets`, { recursive: true });
+  await writeFile(`${artifactDir}/manifest.json`, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+  await writeFile(`${artifactDir}/rulesets/core.json`, rules, "utf8");
+  await writeFile(`${artifactDir}/dynamic-rules.json`, dynamicRules, "utf8");
+  await writeFile(`${artifactDir}/cosmetics.css`, css, "utf8");
+  await writeFile(`${artifactDir}/cosmetics.json`, cosmetics, "utf8");
+  await writeFile(`${artifactDir}/scriptlets.json`, scriptlets, "utf8");
+  await writeFile(`${artifactDir}/scriptlet-main.js`, scriptletMain, "utf8");
+  await writeFile(`${artifactDir}/report.json`, report, "utf8");
   await writeRedirectResources();
 }
 
 async function publishDaemonArtifacts(): Promise<void> {
-  const hostnames = await readFile(`${ACTIVE_ARTIFACT_DIR}/hostnames.json`, "utf8");
-  await mkdir("var/daemon", { recursive: true });
-  await writeFile("var/daemon/hostnames.json", hostnames, "utf8");
+  const hostnames = await readFile(`${resolveRepoPath(ACTIVE_ARTIFACT_DIR)}/hostnames.json`, "utf8");
+  const daemonDir = resolveRepoPath("var/daemon");
+  await mkdir(daemonDir, { recursive: true });
+  await writeFile(`${daemonDir}/hostnames.json`, hostnames, "utf8");
 }
 
 async function main(): Promise<void> {

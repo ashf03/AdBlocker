@@ -17,7 +17,7 @@
     "tools/package-release"
   ],
   "scripts": {
-    "build": "npm run build --workspaces --if-present",
+    "build": "npm run build --workspace=@adblock/engine && npm run build --workspace=@adblock/lists && npm run build --workspace=@adblock/extension && npm run build --workspace=@adblock/compile-lists && npm run build --workspace=@adblock/package-release",
     "test": "npm run test --workspaces --if-present && node --experimental-strip-types --test tests/integration/layout.test.ts",
     "compile-lists": "npm run compile --workspace=@adblock/compile-lists",
     "package-release": "npm run package --workspace=@adblock/package-release"

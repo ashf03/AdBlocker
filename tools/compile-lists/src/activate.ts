@@ -3,7 +3,7 @@
 import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { CompiledBundle } from "@adblock/engine";
-import { ACTIVE_ARTIFACT_DIR, COMPILED_DIR } from "@adblock/lists";
+import { ACTIVE_ARTIFACT_DIR, COMPILED_DIR, resolveRepoPath } from "@adblock/lists";
 
 async function writeJson(path: string, value: unknown): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
@@ -11,8 +11,10 @@ async function writeJson(path: string, value: unknown): Promise<void> {
 }
 
 export async function activateCompiledBundle(bundle: CompiledBundle): Promise<void> {
-  const staging = join(COMPILED_DIR, "staging");
-  const previous = join(COMPILED_DIR, "previous");
+  const compiledDir = resolveRepoPath(COMPILED_DIR);
+  const activeDir = resolveRepoPath(ACTIVE_ARTIFACT_DIR);
+  const staging = join(compiledDir, "staging");
+  const previous = join(compiledDir, "previous");
   await rm(staging, { recursive: true, force: true });
   await mkdir(join(staging, "rulesets"), { recursive: true });
   await writeJson(join(staging, "manifest.json"), bundle.artifacts);
@@ -27,13 +29,13 @@ export async function activateCompiledBundle(bundle: CompiledBundle): Promise<vo
 
   await rm(previous, { recursive: true, force: true });
   try {
-    await rename(ACTIVE_ARTIFACT_DIR, previous);
+    await rename(activeDir, previous);
   } catch (error) {
     const code = error && typeof error === "object" && "code" in error ? error.code : "";
     if (code !== "ENOENT") {
       throw error;
     }
   }
-  await rename(staging, ACTIVE_ARTIFACT_DIR);
+  await rename(staging, activeDir);
   await rm(previous, { recursive: true, force: true });
 }

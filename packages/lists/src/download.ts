@@ -3,9 +3,11 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { DOWNLOAD_CACHE_DIR, type DownloadMeta, type ListRecord } from "./model.js";
+import { resolveRepoPath } from "./paths.js";
 import { sha256Hex } from "./verify.js";
 
 export async function downloadList(record: ListRecord, cacheDir = DOWNLOAD_CACHE_DIR): Promise<{ text: string; meta: DownloadMeta }> {
+  const resolvedCache = resolveRepoPath(cacheDir);
   if (!record.sourceUrl.startsWith("https://")) {
     throw new Error(`list ${record.id} must be downloaded over HTTPS`);
   }
@@ -25,8 +27,8 @@ export async function downloadList(record: ListRecord, cacheDir = DOWNLOAD_CACHE
     fetchedAt: new Date().toISOString(),
     etag: response.headers.get("etag")
   };
-  await mkdir(cacheDir, { recursive: true });
-  await writeFile(join(cacheDir, `${record.id}.txt`), text, "utf8");
-  await writeFile(join(cacheDir, `${record.id}.json`), `${JSON.stringify(meta, null, 2)}\n`, "utf8");
+  await mkdir(resolvedCache, { recursive: true });
+  await writeFile(join(resolvedCache, `${record.id}.txt`), text, "utf8");
+  await writeFile(join(resolvedCache, `${record.id}.json`), `${JSON.stringify(meta, null, 2)}\n`, "utf8");
   return { text, meta };
 }
