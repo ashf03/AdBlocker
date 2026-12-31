@@ -11,9 +11,13 @@ const record: ListRecord = {
   sourceUrl: "https://filters.example/list.txt",
   homepageUrl: "https://filters.example/",
   license: "CC-BY-SA-3.0",
+  licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
   attribution: "Example authors",
   updateHours: 24,
-  defaultEnabled: true
+  defaultEnabled: true,
+  category: "advertising",
+  redistribution: "separate-license",
+  minBytes: 16
 };
 
 function metaFor(text: string): DownloadMeta {
@@ -43,6 +47,7 @@ test("verification accepts a checksum matched list and rejects HTML, truncated, 
   assert.throws(() => verifyDownloadedList(record, text, { ...meta, bytes: meta.bytes + 8 }));
   const unlabeled = "||ads.example^\n";
   assert.throws(() => verifyDownloadedList(record, unlabeled, metaFor(unlabeled)));
+  assert.throws(() => verifyDownloadedList({ ...record, minBytes: 4096 }, text, meta));
 });
 
 test("verification accepts a hosts style list that has no Adblock Plus header", () => {

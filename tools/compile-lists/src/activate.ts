@@ -10,7 +10,7 @@ async function writeJson(path: string, value: unknown): Promise<void> {
   await writeFile(path, `${JSON.stringify(value, null, 2)}\n`, "utf8");
 }
 
-export async function activateCompiledBundle(bundle: CompiledBundle): Promise<void> {
+export async function activateCompiledBundle(bundle: CompiledBundle, attribution: string): Promise<void> {
   const compiledDir = resolveRepoPath(COMPILED_DIR);
   const activeDir = resolveRepoPath(ACTIVE_ARTIFACT_DIR);
   const staging = join(compiledDir, "staging");
@@ -26,6 +26,7 @@ export async function activateCompiledBundle(bundle: CompiledBundle): Promise<vo
   await writeFile(join(staging, "scriptlet-main.js"), bundle.scriptletMain, "utf8");
   await writeJson(join(staging, "hostnames.json"), bundle.hostnameDocument);
   await writeJson(join(staging, "report.json"), bundle.artifacts.report);
+  await writeFile(join(staging, "ATTRIBUTION.txt"), attribution, "utf8");
 
   await rm(previous, { recursive: true, force: true });
   try {

@@ -442,6 +442,17 @@ function splitScriptletArgs(value: string): string[] {
   return args;
 }
 
+function parseBareHostLine(raw: string): { hostname: string; ipv4: boolean } | null {
+  const value = raw.toLowerCase();
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(value)) {
+    return { hostname: value, ipv4: true };
+  }
+  if (/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/.test(value) && value.includes(".")) {
+    return { hostname: value, ipv4: false };
+  }
+  return null;
+}
+
 function parseHostsLine(raw: string): HostnameRule | null {
   const hash = raw.indexOf("#");
   const line = (hash === -1 ? raw : raw.slice(0, hash)).trim();
@@ -504,6 +515,35 @@ export function parseFilterList(text: string): ParsedList {
       continue;
     }
     if (raw.startsWith("[") || raw.startsWith("# ")) {
+      continue;
+    }
+
+    const bareHost = parseBareHostLine(raw);
+    if (bareHost) {
+      if (!bareHost.ipv4) {
+        parsed.hostnames.push({ hostname: bareHost.hostname, wildcard: true, isException: false, cname: false });
+      }
+      parsed.network.push({
+        raw,
+        pattern: bareHost.ipv4 ? `://${bareHost.hostname}` : `||${bareHost.hostname}^`,
+        isException: false,
+        isRegex: false,
+        hostnameAnchor: !bareHost.ipv4,
+        leftAnchor: false,
+        rightAnchor: false,
+        domains: [],
+        excludedDomains: [],
+        requestDomains: [],
+        excludedRequestDomains: [],
+        resourceTypes: [],
+        thirdParty: null,
+        important: false,
+        matchCase: false,
+        redirect: null,
+        document: false,
+        cname: false,
+        badfilter: false
+      });
       continue;
     }
 

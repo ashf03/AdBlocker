@@ -21,10 +21,22 @@ function assertListRecord(value: unknown): asserts value is ListRecord {
     throw new Error("a catalog list entry is not an object");
   }
   const list = value as Partial<ListRecord>;
-  if (!list.id || !list.title || !list.sourceUrl || !list.license || !list.attribution) {
-    throw new Error(`list ${list.id || "<missing id>"} is missing an identifier, title, source URL, license, or attribution`);
+  if (!list.id || !list.title || !list.sourceUrl || !list.homepageUrl || !list.license || !list.licenseUrl || !list.attribution || !list.category) {
+    throw new Error(`list ${list.id || "<missing id>"} is missing catalog identity, source, license, or attribution fields`);
   }
-  if (!list.sourceUrl.startsWith("https://")) {
-    throw new Error(`list ${list.id} must be downloaded over HTTPS`);
+  if (!list.sourceUrl.startsWith("https://") || !list.homepageUrl.startsWith("https://") || !list.licenseUrl.startsWith("https://")) {
+    throw new Error(`list ${list.id} must use HTTPS for its source, homepage, and license URLs`);
+  }
+  if (typeof list.updateHours !== "number" || list.updateHours <= 0) {
+    throw new Error(`list ${list.id} is missing a positive update cadence`);
+  }
+  if (typeof list.minBytes !== "number" || list.minBytes <= 0) {
+    throw new Error(`list ${list.id} is missing a minimum payload size`);
+  }
+  if (list.redistribution !== "separate-license") {
+    throw new Error(`list ${list.id} must ship as a separately licensed artifact`);
+  }
+  if (typeof list.defaultEnabled !== "boolean") {
+    throw new Error(`list ${list.id} is missing a default enabled flag`);
   }
 }

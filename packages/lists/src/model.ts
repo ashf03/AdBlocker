@@ -1,14 +1,20 @@
 // Copyright 2026 ash manvi. Licensed under the Apache License, Version 2.0.
 
+export type ListCategory = "advertising" | "privacy" | "malware" | "regional" | "compatibility";
+
 export type ListRecord = {
   id: string;
   title: string;
   sourceUrl: string;
   homepageUrl: string;
   license: string;
+  licenseUrl: string;
   attribution: string;
   updateHours: number;
   defaultEnabled: boolean;
+  category: ListCategory;
+  redistribution: "separate-license";
+  minBytes: number;
   sha256?: string;
 };
 

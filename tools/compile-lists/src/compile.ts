@@ -1,13 +1,15 @@
 // Copyright 2026 ash manvi. Licensed under the Apache License, Version 2.0.
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { compileFilterTexts } from "@adblock/engine";
+import { compileFilterTexts, type ListMetadata } from "@adblock/engine";
 import {
   ACTIVE_ARTIFACT_DIR,
   CUSTOM_FILTERS_PATH,
   downloadAndVerifyCatalog,
   loadCatalog,
-  resolveRepoPath
+  renderAttribution,
+  resolveRepoPath,
+  type VerifiedList
 } from "@adblock/lists";
 import { activateCompiledBundle } from "./activate.js";
 import { writeRedirectResources } from "./redirect-resources.js";
@@ -24,6 +26,21 @@ async function readOptional(path: string): Promise<string> {
   }
 }
 
+function catalogMetadata(verified: VerifiedList[]): ListMetadata[] {
+  return verified.map((entry) => ({
+    id: entry.record.id,
+    title: entry.header.title ?? entry.record.title,
+    version: entry.header.version,
+    expires: entry.header.expires,
+    homepage: entry.record.homepageUrl,
+    license: entry.record.license,
+    licenseUrl: entry.record.licenseUrl,
+    attribution: entry.record.attribution,
+    sourceUrl: entry.record.sourceUrl,
+    category: entry.record.category
+  }));
+}
+
 async function publishExtensionArtifacts(): Promise<void> {
   const activeDir = resolveRepoPath(ACTIVE_ARTIFACT_DIR);
   const artifactDir = resolveRepoPath("apps/extension/artifacts");
@@ -35,6 +52,7 @@ async function publishExtensionArtifacts(): Promise<void> {
   const scriptlets = await readFile(`${activeDir}/scriptlets.json`, "utf8");
   const scriptletMain = await readFile(`${activeDir}/scriptlet-main.js`, "utf8");
   const report = await readFile(`${activeDir}/report.json`, "utf8");
+  const attribution = await readFile(`${activeDir}/ATTRIBUTION.txt`, "utf8");
   await mkdir(`${artifactDir}/rulesets`, { recursive: true });
   await writeFile(`${artifactDir}/manifest.json`, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
   await writeFile(`${artifactDir}/rulesets/core.json`, rules, "utf8");
@@ -44,6 +62,7 @@ async function publishExtensionArtifacts(): Promise<void> {
   await writeFile(`${artifactDir}/scriptlets.json`, scriptlets, "utf8");
   await writeFile(`${artifactDir}/scriptlet-main.js`, scriptletMain, "utf8");
   await writeFile(`${artifactDir}/report.json`, report, "utf8");
+  await writeFile(`${artifactDir}/ATTRIBUTION.txt`, attribution, "utf8");
   await writeRedirectResources();
 }
 
@@ -56,11 +75,15 @@ async function publishDaemonArtifacts(): Promise<void> {
 
 async function main(): Promise<void> {
   const catalog = await loadCatalog();
-  const verified = catalog.lists.length === 0 ? [] : await downloadAndVerifyCatalog(catalog);
+  const verified = await downloadAndVerifyCatalog(catalog, "var/lists", { force: process.env.FORCE_LIST_UPDATE === "1" });
   const customFilters = await readOptional(CUSTOM_FILTERS_PATH);
   const texts = [...verified.map((entry) => entry.text), customFilters].filter((text) => text.trim() !== "");
   const bundle = compileFilterTexts(texts);
-  await activateCompiledBundle(bundle);
+  const lists = catalogMetadata(verified);
+  bundle.artifacts.lists = lists;
+  bundle.artifacts.report.lists = lists;
+  const attribution = renderAttribution(catalog, verified);
+  await activateCompiledBundle(bundle, attribution);
   await publishExtensionArtifacts();
   await publishDaemonArtifacts();
   const quota = bundle.artifacts.report.quota;

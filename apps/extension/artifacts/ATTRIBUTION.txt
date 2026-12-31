@@ -1,0 +1,6 @@
+Adblock filter list attribution
+
+The Adblock software is licensed under the Apache License, Version 2.0.
+The filter lists below keep the licenses published by their authors.
+Compiled rules derived from those lists remain under the original list licenses.
+Each list is redistributed as a separately licensed artifact with the attribution recorded here.

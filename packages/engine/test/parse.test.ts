@@ -37,3 +37,11 @@ test("the parser honors destination domains, badfilter cancellation, and path sc
   assert.equal(parsed.hostnames.some((rule) => rule.hostname === "cdn.example"), false);
 });
 
+test("the parser treats bare malware hostnames as DNS and network blocks", () => {
+  const parsed = parseFilterList("! Title: Online Malicious URL Blocklist\nmalware.example\n1.2.3.4\n");
+  assert.equal(parsed.hostnames.some((rule) => rule.hostname === "malware.example" && rule.wildcard), true);
+  assert.equal(parsed.network.some((filter) => filter.pattern === "||malware.example^"), true);
+  assert.equal(parsed.network.some((filter) => filter.pattern === "://1.2.3.4"), true);
+});
+
+

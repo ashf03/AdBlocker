@@ -7,10 +7,11 @@ export {
   ACTIVE_ARTIFACT_DIR,
   CUSTOM_FILTERS_PATH
 } from "./model.js";
-export type { ListRecord, ListCatalog, DownloadMeta, VerifiedList } from "./model.js";
+export type { ListRecord, ListCatalog, DownloadMeta, VerifiedList, ListCategory } from "./model.js";
 export { parseCatalog } from "./catalog.js";
 export { downloadList } from "./download.js";
 export { sha256Hex, verifyDownloadedList } from "./verify.js";
 export { parseListHeader, looksLikeFilterList } from "./metadata.js";
 export { loadCatalog, downloadAndVerifyCatalog, readVerifiedCache } from "./update.js";
+export { renderAttribution } from "./attribution.js";
 export { findRepoRoot, resolveRepoPath } from "./paths.js";

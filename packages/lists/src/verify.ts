@@ -18,6 +18,9 @@ export function verifyDownloadedList(record: ListRecord, text: string, meta: Dow
   if (text.trim() === "") {
     throw new Error(`list ${record.id} is empty`);
   }
+  if (Buffer.byteLength(text, "utf8") < record.minBytes) {
+    throw new Error(`list ${record.id} is smaller than the catalog minimum and looks truncated`);
+  }
   if (meta.bytes !== Buffer.byteLength(text, "utf8")) {
     throw new Error(`list ${record.id} is truncated or expanded relative to its recorded size`);
   }

@@ -5,6 +5,8 @@ import { access, readFile } from "node:fs/promises";
 const requiredPaths = [
   "LICENSE",
   "README.md",
+  "packages/lists/ATTRIBUTION.md",
+  "packages/lists/catalog/default.json",
   "apps/extension/manifest.json",
   "apps/daemon/cmd/adblockd/main.go",
   "apps/native-host/cmd/adblock-nmh/main.go",

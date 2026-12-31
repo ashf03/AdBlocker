@@ -63,11 +63,16 @@ export type HostnameRule = {
 };
 
 export type ListMetadata = {
+  id?: string;
   title: string | null;
   version: string | null;
   expires: string | null;
   homepage: string | null;
   license: string | null;
+  licenseUrl?: string | null;
+  attribution?: string | null;
+  sourceUrl?: string | null;
+  category?: string | null;
 };
 
 export type CompiledArtifacts = {

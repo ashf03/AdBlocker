@@ -12,15 +12,22 @@ export async function loadCatalog(path = CATALOG_PATH): Promise<ListCatalog> {
   return parseCatalog(JSON.parse(await readFile(resolveRepoPath(path), "utf8")));
 }
 
-export async function downloadAndVerifyCatalog(catalog: ListCatalog, cacheDir = DOWNLOAD_CACHE_DIR): Promise<VerifiedList[]> {
+export async function downloadAndVerifyCatalog(
+  catalog: ListCatalog,
+  cacheDir = DOWNLOAD_CACHE_DIR,
+  options: { force?: boolean; now?: number } = {}
+): Promise<VerifiedList[]> {
   const verified: VerifiedList[] = [];
   const resolvedCache = resolveRepoPath(cacheDir);
   for (const record of catalog.lists) {
     if (!record.defaultEnabled) {
       continue;
     }
-    const downloaded = await downloadList(record, resolvedCache);
+    const downloaded = await downloadList(record, resolvedCache, options);
     verified.push(verifyDownloadedList(record, downloaded.text, downloaded.meta));
+  }
+  if (verified.length === 0) {
+    throw new Error("the catalog has no enabled lists to update");
   }
   return verified;
 }

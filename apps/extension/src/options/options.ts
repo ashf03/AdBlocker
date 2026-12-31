@@ -42,6 +42,21 @@ async function render(): Promise<void> {
   } else {
     requireElement<HTMLParagraphElement>("compile-report").textContent = "No compiled list report is available yet";
   }
+  const attributionList = requireElement<HTMLUListElement>("list-attribution");
+  attributionList.replaceChildren();
+  const metadata = await chrome.storage.local.get("adblock.listMetadata");
+  const lists = Array.isArray(metadata["adblock.listMetadata"]) ? metadata["adblock.listMetadata"] : [];
+  for (const entry of lists) {
+    if (!entry || typeof entry !== "object") {
+      continue;
+    }
+    const item = document.createElement("li");
+    const title = "title" in entry && typeof entry.title === "string" ? entry.title : "Untitled list";
+    const attribution = "attribution" in entry && typeof entry.attribution === "string" ? entry.attribution : "Authors recorded in the compiled attribution file";
+    const license = "license" in entry && typeof entry.license === "string" ? entry.license : "See the compiled attribution file";
+    item.textContent = `${title}: ${attribution}. License: ${license}`;
+    attributionList.appendChild(item);
+  }
 }
 
 async function addAllowed(raw: string): Promise<void> {
