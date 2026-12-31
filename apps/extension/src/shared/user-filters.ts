@@ -1,5 +1,7 @@
 // Copyright 2026 ash manvi. Licensed under the Apache License, Version 2.0.
 
+import { dnrRegexUnsupportedReason } from "./regex.js";
+
 export const USER_RULE_ID_BASE = 2100000000;
 
 type UserRule = chrome.declarativeNetRequest.Rule;
@@ -74,9 +76,18 @@ export function compileUserNetworkFilters(filters: string[], limit: number): Use
     }
     const isException = line.startsWith("@@");
     const body = isException ? line.slice(2) : line;
-    const optionIndex = body.startsWith("/") ? body.lastIndexOf("$") : body.indexOf("$");
-    const pattern = (optionIndex === -1 ? body : body.slice(0, optionIndex)).trim();
-    const optionText = optionIndex === -1 ? "" : body.slice(optionIndex + 1);
+    let pattern = body;
+    let optionText = "";
+    if (body.startsWith("/") && body.lastIndexOf("/") > 0) {
+      const end = body.lastIndexOf("/");
+      const maybeOptions = body.slice(end + 1);
+      pattern = body.slice(0, end + 1).trim();
+      optionText = maybeOptions.startsWith("$") ? maybeOptions.slice(1) : "";
+    } else {
+      const optionIndex = body.indexOf("$");
+      pattern = (optionIndex === -1 ? body : body.slice(0, optionIndex)).trim();
+      optionText = optionIndex === -1 ? "" : body.slice(optionIndex + 1);
+    }
     if (pattern === "") {
       continue;
     }
@@ -170,9 +181,13 @@ export function compileUserNetworkFilters(filters: string[], limit: number): Use
 
     const isRegex = pattern.startsWith("/") && pattern.endsWith("/") && pattern.length > 2;
     if (isRegex) {
+      const body = pattern.slice(1, -1);
       try {
-        new RegExp(pattern.slice(1, -1));
+        new RegExp(body);
       } catch {
+        continue;
+      }
+      if (dnrRegexUnsupportedReason(body, matchCase) !== null) {
         continue;
       }
     }
@@ -194,8 +209,8 @@ export function compileUserNetworkFilters(filters: string[], limit: number): Use
       priority: important ? 1000 : isException ? 100 : 1,
       action,
       condition: {
-        ...(isRegex ? { regexFilter: matchCase ? pattern.slice(1, -1) : `(?i)${pattern.slice(1, -1)}` } : { urlFilter: pattern }),
-        ...(matchCase && !isRegex ? { isUrlFilterCaseSensitive: true } : {}),
+        ...(isRegex ? { regexFilter: pattern.slice(1, -1) } : { urlFilter: pattern }),
+        ...(matchCase ? { isUrlFilterCaseSensitive: true } : {}),
         ...(domains.length > 0 ? { initiatorDomains: domains } : {}),
         ...(excludedDomains.length > 0 ? { excludedInitiatorDomains: excludedDomains } : {}),
         ...(requestDomains.length > 0 ? { requestDomains } : {}),

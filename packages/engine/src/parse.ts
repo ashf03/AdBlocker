@@ -8,6 +8,7 @@ import type {
   ResourceType,
   ScriptletFilter
 } from "./model.js";
+import { dnrRegexUnsupportedReason } from "./regex.js";
 import { canonicalScriptletName, isKnownScriptlet } from "./scriptlets.js";
 
 export type ParsedList = {
@@ -282,10 +283,15 @@ function parseNetwork(raw: string, isException: boolean, body: string): NetworkF
   }
   const isRegex = split.pattern.startsWith("/") && split.pattern.endsWith("/") && split.pattern.length > 2;
   if (isRegex) {
+    const body = split.pattern.slice(1, -1);
     try {
-      new RegExp(split.pattern.slice(1, -1));
+      new RegExp(body);
     } catch {
       return { reason: "network filter contains an invalid regular expression" };
+    }
+    const unsupported = dnrRegexUnsupportedReason(body, options.matchCase);
+    if (unsupported) {
+      return { reason: unsupported };
     }
   }
   return {

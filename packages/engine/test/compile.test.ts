@@ -103,3 +103,46 @@ test("redirect filters compile onto bundled extension resources", () => {
   assert.equal(compiled.dnrRules[0]?.condition.resourceTypes?.includes("script"), true);
 });
 
+test("compilation rejects regular expressions that Chromium RE2 cannot load", () => {
+  const compiled = compileFilterTexts(
+    [
+      String.raw`@@/^https:\/\/[^\/]+\/\?(?!tid=)[a-z]{1,6}=[0-9a-f]{4,16}$/$frame,3p,domain=intercelestial.com|pahe.plus`,
+      "/ads-regex/"
+    ],
+    "2026-12-31T00:00:00.000Z"
+  );
+  assert.equal(
+    compiled.dnrRules.some((rule) => rule.condition.regexFilter?.includes("(?!tid=)")),
+    false
+  );
+  assert.equal(compiled.dnrRules.some((rule) => rule.condition.regexFilter === "ads-regex"), true);
+  assert.equal(
+    compiled.artifacts.report.rejected.some((entry) => entry.reason.includes("lookahead")),
+    true
+  );
+});
+
+test("compilation rejects regular expressions whose compiled Chromium memory exceeds 2KB", () => {
+  const compiled = compileFilterTexts(
+    [
+      String.raw`/^https:\/\/[a-z]\.pussyspace\.(?:com|net)\/(?:yip?|xvs)\/videos\/thumbs169l\/[0-9a-f]{2}\/[0-9a-f]{2}\/[0-9a-f]{2}\/[0-9a-f]{32}(?:-\d)?\/[0-9a-f]{32}\.\d{1,2}\.jpg$/`,
+      "/ads-regex/"
+    ],
+    "2026-12-31T00:00:00.000Z"
+  );
+  assert.equal(
+    compiled.dnrRules.some((rule) => rule.condition.regexFilter?.includes("[0-9a-f]{32}")),
+    false
+  );
+  assert.equal(compiled.dnrRules.some((rule) => rule.condition.regexFilter === "ads-regex"), true);
+  assert.equal(
+    compiled.artifacts.report.rejected.some((entry) => entry.reason.includes("compiled size")),
+    true
+  );
+});
+
+test("compilation keeps a short hexadecimal counted repeat that Chromium can still load", () => {
+  const compiled = compileFilterTexts([String.raw`/\/\d{1,2}\/[a-f0-9]{32}$/`], "2026-12-31T00:00:00.000Z");
+  assert.equal(compiled.dnrRules[0]?.condition.regexFilter, String.raw`\/\d{1,2}\/[a-f0-9]{32}$`);
+});
+

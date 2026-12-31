@@ -1,6 +1,6 @@
 // Copyright 2026 ash manvi. Licensed under the Apache License, Version 2.0.
 
-import { CHROMIUM_DNR_LIMITS, COMPILED_ARTIFACT_VERSION, COMPILE_QUOTAS } from "./limits.js";
+import { COMPILED_ARTIFACT_VERSION, COMPILE_QUOTAS } from "./limits.js";
 import type {
   CompileReport,
   CompiledArtifacts,
@@ -13,6 +13,7 @@ import type {
 import { compileCosmetics } from "./cosmetic.js";
 import { hostnameFromNetwork, mergeParsedLists, parseFilterList, type ParsedList } from "./parse.js";
 import { sortFiltersByValue } from "./priority.js";
+import { dnrRegexUnsupportedReason } from "./regex.js";
 import { redirectPath } from "./redirects.js";
 import { scriptletLibrarySource } from "./scriptlets.js";
 
@@ -86,15 +87,15 @@ function stableId(raw: string, used: Set<number>): number {
 }
 
 function compiledRegex(filter: NetworkFilter): string {
-  const body = filter.pattern.slice(1, -1);
-  return filter.matchCase ? body : `(?i)${body}`;
+  return filter.pattern.slice(1, -1);
 }
 
 function toDnrRule(filter: NetworkFilter, id: number): DnrRule | { reason: string } {
   if (filter.isRegex) {
     const regexFilter = compiledRegex(filter);
-    if (new TextEncoder().encode(regexFilter).length > CHROMIUM_DNR_LIMITS.maxRegexRuleBytes) {
-      return { reason: "regular expression exceeds the Chromium compiled size limit" };
+    const unsupported = dnrRegexUnsupportedReason(regexFilter, filter.matchCase);
+    if (unsupported) {
+      return { reason: unsupported };
     }
   }
 
@@ -121,7 +122,7 @@ function toDnrRule(filter: NetworkFilter, id: number): DnrRule | { reason: strin
     action,
     condition: {
       ...(filter.isRegex ? { regexFilter: compiledRegex(filter) } : { urlFilter: filter.pattern }),
-      ...(filter.matchCase && !filter.isRegex ? { isUrlFilterCaseSensitive: true } : {}),
+      ...(filter.matchCase ? { isUrlFilterCaseSensitive: true } : {}),
       ...(filter.domains.length > 0 ? { initiatorDomains: filter.domains } : {}),
       ...(filter.excludedDomains.length > 0 ? { excludedInitiatorDomains: filter.excludedDomains } : {}),
       ...(filter.requestDomains.length > 0 ? { requestDomains: filter.requestDomains } : {}),

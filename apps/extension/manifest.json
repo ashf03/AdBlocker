@@ -4,6 +4,12 @@
   "version": "0.0.0",
   "description": "Blocks advertising and tracking with declarative network rules, cosmetic filtering, and an optional local DNS service.",
   "minimum_chrome_version": "120",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "permissions": [
     "declarativeNetRequest",
     "storage",
@@ -12,14 +18,22 @@
     "alarms",
     "activeTab"
   ],
-  "host_permissions": ["<all_urls>"],
+  "host_permissions": [
+    "<all_urls>"
+  ],
   "background": {
     "service_worker": "dist/src/background/service-worker.js",
     "type": "module"
   },
   "action": {
     "default_title": "Adblock",
-    "default_popup": "src/popup/popup.html"
+    "default_popup": "src/popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
   },
   "options_page": "src/options/options.html",
   "declarative_net_request": {
@@ -28,6 +42,51 @@
         "id": "core",
         "enabled": true,
         "path": "artifacts/rulesets/core.json"
+      },
+      {
+        "id": "static-1",
+        "enabled": false,
+        "path": "artifacts/rulesets/static-1.json"
+      },
+      {
+        "id": "static-2",
+        "enabled": false,
+        "path": "artifacts/rulesets/static-2.json"
+      },
+      {
+        "id": "static-3",
+        "enabled": false,
+        "path": "artifacts/rulesets/static-3.json"
+      },
+      {
+        "id": "static-4",
+        "enabled": false,
+        "path": "artifacts/rulesets/static-4.json"
+      },
+      {
+        "id": "static-5",
+        "enabled": false,
+        "path": "artifacts/rulesets/static-5.json"
+      },
+      {
+        "id": "static-6",
+        "enabled": false,
+        "path": "artifacts/rulesets/static-6.json"
+      },
+      {
+        "id": "static-7",
+        "enabled": false,
+        "path": "artifacts/rulesets/static-7.json"
+      },
+      {
+        "id": "static-8",
+        "enabled": false,
+        "path": "artifacts/rulesets/static-8.json"
+      },
+      {
+        "id": "static-9",
+        "enabled": false,
+        "path": "artifacts/rulesets/static-9.json"
       }
     ]
   },
@@ -42,7 +101,9 @@
         "resources/noop.json",
         "resources/1x1.gif"
       ],
-      "matches": ["<all_urls>"]
+      "matches": [
+        "<all_urls>"
+      ]
     }
   ]
 }

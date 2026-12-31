@@ -8,6 +8,7 @@ export { matchNetwork, filterMatches } from "./match.js";
 export { compileCosmetics, cssForHost, proceduralForHost } from "./cosmetic.js";
 export { canonicalScriptletName, isKnownScriptlet, scriptletLibrarySource } from "./scriptlets.js";
 export { redirectPath } from "./redirects.js";
+export { dnrRegexUnsupportedReason } from "./regex.js";
 export type { ParsedList } from "./parse.js";
 export type { DnrRule, CompiledBundle, CompileQuotaOverride, StaticRulesetChunk } from "./compile.js";
 export type { MatchRequest } from "./match.js";

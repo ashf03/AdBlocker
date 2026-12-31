@@ -1,9 +1,56 @@
 // Copyright 2026 ash manvi. Licensed under the Apache License, Version 2.0.
 
-import { hostFromUrl, isPaused } from "../shared/state.js";
-import { readState } from "../shared/storage.js";
-
+(() => {
 const STYLE_ID = "adblock-cosmetic-style";
+const STORAGE_KEY = "adblock.state";
+
+type AdblockState = {
+  enabled: boolean;
+  pausedHosts: string[];
+  allowedHosts: string[];
+  customFilters: string[];
+};
+
+function normalizeHost(value: string): string {
+  return value.trim().toLowerCase().replace(/\.$/, "");
+}
+
+function hostFromUrl(url: string): string | null {
+  try {
+    return normalizeHost(new URL(url).hostname);
+  } catch {
+    return null;
+  }
+}
+
+function hostCovered(host: string, listed: string[]): boolean {
+  return listed.some((entry) => host === entry || host.endsWith(`.${entry}`));
+}
+
+function isPaused(state: AdblockState, host: string | null): boolean {
+  if (!state.enabled) {
+    return true;
+  }
+  if (host === null) {
+    return false;
+  }
+  return hostCovered(host, state.pausedHosts) || hostCovered(host, state.allowedHosts);
+}
+
+async function readState(): Promise<AdblockState> {
+  const stored = await chrome.storage.local.get(STORAGE_KEY);
+  const value = stored[STORAGE_KEY];
+  if (value === undefined || typeof value !== "object" || value === null) {
+    return { enabled: true, pausedHosts: [], allowedHosts: [], customFilters: [] };
+  }
+  const record = value as Partial<AdblockState>;
+  return {
+    enabled: record.enabled ?? true,
+    pausedHosts: record.pausedHosts ?? [],
+    allowedHosts: record.allowedHosts ?? [],
+    customFilters: record.customFilters ?? []
+  };
+}
 
 type CosmeticDocument = {
   generic: string[];
@@ -213,3 +260,4 @@ async function run(): Promise<void> {
 }
 
 void run();
+})();

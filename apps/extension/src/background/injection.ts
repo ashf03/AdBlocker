@@ -19,21 +19,10 @@ export function excludeMatchesForHosts(hosts: string[]): string[] {
   return patterns;
 }
 
-async function registeredIds(): Promise<Set<string>> {
-  const registered = await chrome.scripting.getRegisteredContentScripts({
-    ids: [COSMETIC_SCRIPT_ID, SCRIPTLET_SCRIPT_ID]
-  });
-  return new Set(registered.map((script) => script.id));
-}
-
 export async function applyContentScripts(state: AdblockState): Promise<void> {
-  const existing = await registeredIds();
-  if (existing.size > 0) {
-    const ids: string[] = [];
-    for (const id of existing) {
-      ids.push(id);
-    }
-    await chrome.scripting.unregisterContentScripts({ ids });
+  const existing = await chrome.scripting.getRegisteredContentScripts();
+  if (existing.length > 0) {
+    await chrome.scripting.unregisterContentScripts();
   }
   if (!state.enabled) {
     return;
@@ -43,7 +32,7 @@ export async function applyContentScripts(state: AdblockState): Promise<void> {
   const cosmetics: chrome.scripting.RegisteredContentScript = {
     id: COSMETIC_SCRIPT_ID,
     matches,
-    js: ["dist/src/content/cosmetics.js"],
+    js: ["dist/content/cosmetics.js"],
     runAt: "document_start",
     allFrames: true,
     persistAcrossSessions: true

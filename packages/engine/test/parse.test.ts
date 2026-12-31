@@ -44,4 +44,34 @@ test("the parser treats bare malware hostnames as DNS and network blocks", () =>
   assert.equal(parsed.network.some((filter) => filter.pattern === "://1.2.3.4"), true);
 });
 
+test("the parser rejects regular expressions that Chromium RE2 cannot compile", () => {
+  const parsed = parseFilterList(
+    String.raw`@@/^https:\/\/[^\/]+\/\?(?!tid=)[a-z]{1,6}=[0-9a-f]{4,16}$/$frame,3p,domain=intercelestial.com|pahe.plus` +
+      "\n/ads-regex/\n"
+  );
+  assert.equal(parsed.network.some((filter) => filter.raw.includes("(?!tid=)")), false);
+  assert.equal(parsed.network.some((filter) => filter.pattern === "/ads-regex/"), true);
+  assert.equal(parsed.rejected[0]?.reason.includes("lookahead"), true);
+});
+
+test("the parser rejects regular expressions whose compiled Chromium memory exceeds 2KB", () => {
+  const parsed = parseFilterList(
+    [
+      String.raw`/^https:\/\/[a-z]\.pussyspace\.(?:com|net)\/(?:yip?|xvs)\/videos\/thumbs169l\/[0-9a-f]{2}\/[0-9a-f]{2}\/[0-9a-f]{2}\/[0-9a-f]{32}(?:-\d)?\/[0-9a-f]{32}\.\d{1,2}\.jpg$/`,
+      String.raw`/^https:\/\/www\.pussyspace\.(?:com|net)\/upload\/cat\.image\/[_3a-z]{2,16}\.jpg$/`,
+      String.raw`/^https:\/\/intercelestial\.com\/\?[\w-]{1,30}=\d{4,9}$/`,
+      String.raw`/^https:\/\/[a-z]\.pussyspace\.[cn][oe][mt]\/[yx][iv][ps]?\/videos\/20[0-9][0-9][0-9][0-9]\/[0-9][0-9]\/[0-9]+\/[ot][rh][iu][gm][ib][ns][a_][l0-9][0-9]?\/[0-9]?[0-9]?\(?m?=?e?[0-9A-Za-z]*a?a?a?a?\)?\(?m?h?=?[-_0-9A-Za-z]*\)?[0-9]?[0-9]?\.jpg$/`,
+      String.raw`/\/\d{1,2}\/[a-f0-9]{32}$/`,
+      "/ads-regex/"
+    ].join("\n") + "\n"
+  );
+  assert.equal(parsed.network.some((filter) => filter.raw.includes("[0-9a-f]{32}(?:-\\d)?")), false);
+  assert.equal(parsed.network.some((filter) => filter.raw.includes("[_3a-z]{2,16}")), false);
+  assert.equal(parsed.network.some((filter) => filter.raw.includes("[\\w-]{1,30}")), false);
+  assert.equal(parsed.network.some((filter) => filter.raw.includes("[ot][rh][iu][gm][ib][ns]")), false);
+  assert.equal(parsed.network.some((filter) => filter.pattern === String.raw`/\/\d{1,2}\/[a-f0-9]{32}$/`), true);
+  assert.equal(parsed.network.some((filter) => filter.pattern === "/ads-regex/"), true);
+  assert.equal(parsed.rejected.some((entry) => entry.reason.includes("compiled size")), true);
+});
+
 

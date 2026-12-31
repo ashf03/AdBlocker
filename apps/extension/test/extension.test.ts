@@ -14,6 +14,8 @@ test("the extension manifest keeps only the permissions required for filtering, 
     permissions: string[];
     host_permissions: string[];
     content_scripts?: unknown;
+    icons: Record<string, string>;
+    action: { default_icon: Record<string, string> };
     declarative_net_request: { rule_resources: Array<{ id: string; path: string }> };
   };
   assert.deepEqual(manifest.permissions, [
@@ -28,6 +30,16 @@ test("the extension manifest keeps only the permissions required for filtering, 
   assert.equal(manifest.content_scripts, undefined);
   assert.equal(manifest.declarative_net_request.rule_resources[0]?.id, "core");
   assert.equal(manifest.declarative_net_request.rule_resources[0]?.path, "artifacts/rulesets/core.json");
+  assert.deepEqual(manifest.icons, {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  });
+  assert.deepEqual(manifest.action.default_icon, manifest.icons);
+  for (const path of Object.values(manifest.icons)) {
+    await readFile(new URL(`../${path}`, import.meta.url));
+  }
 });
 
 test("pause and allowlist coverage includes the site and its subdomains", () => {
@@ -58,6 +70,50 @@ test("custom network filters compile into reserved dynamic rules", () => {
   assert.equal(rules[0]?.condition.urlFilter, "||ads.example^");
   assert.equal(rules[1]?.action.type, "allow");
   assert.deepEqual(rules[1]?.condition.initiatorDomains, ["safe.example"]);
+});
+
+test("custom regular expressions that Chromium RE2 cannot compile are skipped", () => {
+  const rules = compileUserNetworkFilters(
+    [String.raw`/^https:\/\/[^\/]+\/\?(?!tid=)[a-z]+$/`, "/ads-regex/"],
+    10
+  );
+  assert.equal(rules.length, 1);
+  assert.equal(rules[0]?.condition.regexFilter, "ads-regex");
+});
+
+test("custom regular expressions whose compiled Chromium memory exceeds 2KB are skipped", () => {
+  const rules = compileUserNetworkFilters(
+    [
+      String.raw`/^https:\/\/[a-z]\.pussyspace\.(?:com|net)\/(?:yip?|xvs)\/videos\/thumbs169l\/[0-9a-f]{2}\/[0-9a-f]{2}\/[0-9a-f]{2}\/[0-9a-f]{32}(?:-\d)?\/[0-9a-f]{32}\.\d{1,2}\.jpg$/`,
+      String.raw`/^https:\/\/www\.pussyspace\.(?:com|net)\/upload\/cat\.image\/[_3a-z]{2,16}\.jpg$/`,
+      String.raw`/\/\d{1,2}\/[a-f0-9]{32}$/`,
+      "/ads-regex/"
+    ],
+    10
+  );
+  assert.equal(rules.length, 2);
+  assert.equal(rules[0]?.condition.regexFilter, String.raw`\/\d{1,2}\/[a-f0-9]{32}$`);
+  assert.equal(rules[1]?.condition.regexFilter, "ads-regex");
+});
+
+test("custom regular expressions keep a trailing end anchor and still honor later options", () => {
+  const rules = compileUserNetworkFilters(
+    [String.raw`/\/ads\.example\/banner\.js$/`, String.raw`/tracker\.example\/pixel$/$script`],
+    10
+  );
+  assert.equal(rules.length, 2);
+  assert.equal(rules[0]?.condition.regexFilter, String.raw`\/ads\.example\/banner\.js$`);
+  assert.equal(rules[1]?.condition.regexFilter, String.raw`tracker\.example\/pixel$`);
+  assert.deepEqual(rules[1]?.condition.resourceTypes, ["script"]);
+});
+
+test("the cosmetic content script stays a classic script without module syntax", async () => {
+  const source = await readFile(new URL("../src/content/cosmetics.ts", import.meta.url), "utf8");
+  assert.equal(/^\s*(import|export)\b/m.test(source), false);
+  assert.equal(source.includes("(() => {"), true);
+  const built = await readFile(new URL("../dist/content/cosmetics.js", import.meta.url), "utf8");
+  assert.equal(/\b(import|export)\b/.test(built), false);
+  assert.equal(built.includes("sourceMappingURL"), false);
 });
 
 test("paused sites are excluded from cosmetic and scriptlet injection", () => {
