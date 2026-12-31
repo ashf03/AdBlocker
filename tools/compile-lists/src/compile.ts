@@ -9,6 +9,7 @@ import {
   loadCatalog
 } from "@adblock/lists";
 import { activateCompiledBundle } from "./activate.js";
+import { writeRedirectResources } from "./redirect-resources.js";
 
 async function readOptional(path: string): Promise<string> {
   try {
@@ -27,13 +28,20 @@ async function publishExtensionArtifacts(): Promise<void> {
   const rules = await readFile(`${ACTIVE_ARTIFACT_DIR}/rulesets/core.json`, "utf8");
   const dynamicRules = await readFile(`${ACTIVE_ARTIFACT_DIR}/dynamic-rules.json`, "utf8");
   const css = await readFile(`${ACTIVE_ARTIFACT_DIR}/cosmetics.css`, "utf8");
+  const cosmetics = await readFile(`${ACTIVE_ARTIFACT_DIR}/cosmetics.json`, "utf8");
   const scriptlets = await readFile(`${ACTIVE_ARTIFACT_DIR}/scriptlets.json`, "utf8");
+  const scriptletMain = await readFile(`${ACTIVE_ARTIFACT_DIR}/scriptlet-main.js`, "utf8");
+  const report = await readFile(`${ACTIVE_ARTIFACT_DIR}/report.json`, "utf8");
   await mkdir("apps/extension/artifacts/rulesets", { recursive: true });
   await writeFile("apps/extension/artifacts/manifest.json", `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
   await writeFile("apps/extension/artifacts/rulesets/core.json", rules, "utf8");
   await writeFile("apps/extension/artifacts/dynamic-rules.json", dynamicRules, "utf8");
   await writeFile("apps/extension/artifacts/cosmetics.css", css, "utf8");
+  await writeFile("apps/extension/artifacts/cosmetics.json", cosmetics, "utf8");
   await writeFile("apps/extension/artifacts/scriptlets.json", scriptlets, "utf8");
+  await writeFile("apps/extension/artifacts/scriptlet-main.js", scriptletMain, "utf8");
+  await writeFile("apps/extension/artifacts/report.json", report, "utf8");
+  await writeRedirectResources();
 }
 
 async function publishDaemonArtifacts(): Promise<void> {

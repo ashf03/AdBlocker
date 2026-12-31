@@ -1,0 +1,12 @@
+[Adblock Plus 2.0]
+! Title: EasyPrivacy
+! Version: 202612310849
+! Homepage: https://easylist.to/
+||google-analytics.com^
+||googletagmanager.com/gtm.js
+||facebook.net/en_US/fbevents.js
+||scorecardresearch.com^
+||hotjar.com^
+@@||www.googletagmanager.com/gtm.js$domain=example.com
+##.facebook-tracker
+||stats.example-cdn.com^$cname

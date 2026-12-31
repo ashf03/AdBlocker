@@ -16,9 +16,8 @@ const record: ListRecord = {
   defaultEnabled: true
 };
 
-test("verification accepts a checksum matched list and rejects HTML or truncated payloads", () => {
-  const text = "! test\n||ads.example^\n";
-  const meta: DownloadMeta = {
+function metaFor(text: string): DownloadMeta {
+  return {
     id: "test",
     sourceUrl: record.sourceUrl,
     sha256: sha256Hex(text),
@@ -26,9 +25,28 @@ test("verification accepts a checksum matched list and rejects HTML or truncated
     fetchedAt: "2026-12-31T00:00:00.000Z",
     etag: null
   };
+}
+
+test("verification accepts a checksum matched list and rejects HTML, truncated, or unlabeled payloads", () => {
+  const text = "! Title: EasyList\n! Version: 202612310849\n||ads.example^\n";
+  const meta = metaFor(text);
   const verified = verifyDownloadedList(record, text, meta);
   assert.equal(verified.meta.sha256, meta.sha256);
+  assert.equal(verified.header.title, "EasyList");
+  assert.equal(verified.header.version, "202612310849");
 
-  assert.throws(() => verifyDownloadedList(record, "<html>nope</html>", { ...meta, sha256: sha256Hex("<html>nope</html>"), bytes: Buffer.byteLength("<html>nope</html>", "utf8") }));
+  assert.throws(() =>
+    verifyDownloadedList(record, "<html>nope</html>", {
+      ...metaFor("<html>nope</html>")
+    })
+  );
   assert.throws(() => verifyDownloadedList(record, text, { ...meta, bytes: meta.bytes + 8 }));
+  const unlabeled = "||ads.example^\n";
+  assert.throws(() => verifyDownloadedList(record, unlabeled, metaFor(unlabeled)));
+});
+
+test("verification accepts a hosts style list that has no Adblock Plus header", () => {
+  const text = "# hosts\n0.0.0.0 tracker.example\n";
+  const verified = verifyDownloadedList(record, text, metaFor(text));
+  assert.equal(verified.header.title, null);
 });

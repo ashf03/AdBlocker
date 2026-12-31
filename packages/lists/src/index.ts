@@ -11,4 +11,5 @@ export type { ListRecord, ListCatalog, DownloadMeta, VerifiedList } from "./mode
 export { parseCatalog } from "./catalog.js";
 export { downloadList } from "./download.js";
 export { sha256Hex, verifyDownloadedList } from "./verify.js";
+export { parseListHeader, looksLikeFilterList } from "./metadata.js";
 export { loadCatalog, downloadAndVerifyCatalog, readVerifiedCache } from "./update.js";

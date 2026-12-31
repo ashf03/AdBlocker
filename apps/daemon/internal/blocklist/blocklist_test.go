@@ -10,6 +10,7 @@ func TestBlockedHonorsAllowlistPauseAndExceptions(t *testing.T) {
 		{Hostname: "ads.example"},
 		{Hostname: "tracker.example", Wildcard: true},
 		{Hostname: "safe.tracker.example", IsException: true},
+		{Hostname: "alias.example", Cname: true},
 	})
 	if !list.Blocked("ads.example", false, nil) {
 		t.Fatal("expected ads.example to be blocked")
@@ -25,5 +26,17 @@ func TestBlockedHonorsAllowlistPauseAndExceptions(t *testing.T) {
 	}
 	if list.Blocked("safe.tracker.example", false, nil) {
 		t.Fatal("expected exception host to resolve")
+	}
+	if !list.Blocked("alias.example", false, nil) {
+		t.Fatal("expected CNAME tracker name to be blocked")
+	}
+	found := false
+	for _, host := range list.CnameTargets() {
+		if host == "alias.example" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("expected CNAME tracker name to be retained")
 	}
 }

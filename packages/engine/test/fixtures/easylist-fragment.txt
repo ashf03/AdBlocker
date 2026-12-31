@@ -1,0 +1,22 @@
+[Adblock Plus 2.0]
+! Title: EasyList
+! Version: 202612310849
+! Last modified: 31 Dec 2026 08:49 UTC
+! Homepage: https://easylist.to/
+! Licence: https://easylist.to/pages/licence.html
+||doubleclick.net^
+||googlesyndication.com^
+||googleadservices.com^
+||adnxs.com^
+||amazon-adsystem.com^
+||adservice.google.com^
+-ad-manager/$~stylesheet
+-ad-sidebar.$image
+-ads/assets/$script,domain=~web-ads.org
+&rb=&uuid=$third-party
+@@||securepubads.g.doubleclick.net/gpt.js
+||google-analytics.com^$third-party
+##.adsbygoogle
+###google_ads_iframe_1
+example.com##.sponsored-block
+@@||example.com^$document

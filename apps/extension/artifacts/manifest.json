@@ -1,6 +1,7 @@
 {
   "version": 1,
   "generatedAt": "1970-01-01T00:00:00.000Z",
+  "lists": [],
   "staticRulesets": [
     {
       "id": "core",
@@ -31,6 +32,7 @@
       "dynamicRegexLimit": 1000,
       "sessionReserved": 5000,
       "redirectedToDns": 0
-    }
+    },
+    "lists": []
   }
 }

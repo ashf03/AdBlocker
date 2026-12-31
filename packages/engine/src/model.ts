@@ -24,9 +24,16 @@ export type NetworkFilter = {
   rightAnchor: boolean;
   domains: string[];
   excludedDomains: string[];
+  requestDomains: string[];
+  excludedRequestDomains: string[];
   resourceTypes: ResourceType[];
   thirdParty: boolean | null;
   important: boolean;
+  matchCase: boolean;
+  redirect: string | null;
+  document: boolean;
+  cname: boolean;
+  badfilter: boolean;
 };
 
 export type CosmeticFilter = {
@@ -36,6 +43,7 @@ export type CosmeticFilter = {
   excludedDomains: string[];
   isException: boolean;
   isProcedural: boolean;
+  style: string | null;
 };
 
 export type ScriptletFilter = {
@@ -44,17 +52,28 @@ export type ScriptletFilter = {
   args: string[];
   domains: string[];
   excludedDomains: string[];
+  isException: boolean;
 };
 
 export type HostnameRule = {
   hostname: string;
   wildcard: boolean;
   isException: boolean;
+  cname: boolean;
+};
+
+export type ListMetadata = {
+  title: string | null;
+  version: string | null;
+  expires: string | null;
+  homepage: string | null;
+  license: string | null;
 };
 
 export type CompiledArtifacts = {
   version: number;
   generatedAt: string;
+  lists: ListMetadata[];
   staticRulesets: Array<{
     id: string;
     enabled: boolean;
@@ -89,4 +108,12 @@ export type CompileReport = {
   dynamicRuleCount: number;
   regexRuleCount: number;
   quota: QuotaPressure;
+  lists: ListMetadata[];
+};
+
+export type CosmeticDocument = {
+  generic: string[];
+  specific: Array<{ selector: string; domains: string[]; excludedDomains: string[]; style: string | null }>;
+  exceptions: Array<{ selector: string; domains: string[]; excludedDomains: string[] }>;
+  procedural: Array<{ selector: string; domains: string[]; excludedDomains: string[]; isException: boolean }>;
 };

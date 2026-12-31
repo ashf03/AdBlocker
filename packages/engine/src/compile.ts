@@ -4,25 +4,35 @@ import { CHROMIUM_DNR_LIMITS, COMPILED_ARTIFACT_VERSION, COMPILE_QUOTAS } from "
 import type {
   CompileReport,
   CompiledArtifacts,
-  CosmeticFilter,
+  CosmeticDocument,
   HostnameRule,
+  ListMetadata,
   NetworkFilter,
   ScriptletFilter
 } from "./model.js";
-import { mergeParsedLists, parseFilterList, type ParsedList } from "./parse.js";
+import { compileCosmetics } from "./cosmetic.js";
+import { hostnameFromNetwork, mergeParsedLists, parseFilterList, type ParsedList } from "./parse.js";
 import { sortFiltersByValue } from "./priority.js";
+import { redirectPath } from "./redirects.js";
+import { scriptletLibrarySource } from "./scriptlets.js";
 
 export type DnrRule = {
   id: number;
   priority: number;
-  action: { type: "block" | "allow" };
+  action: {
+    type: "block" | "allow" | "allowAllRequests" | "redirect";
+    redirect?: { extensionPath: string };
+  };
   condition: {
     urlFilter?: string;
     regexFilter?: string;
     initiatorDomains?: string[];
     excludedInitiatorDomains?: string[];
+    requestDomains?: string[];
+    excludedRequestDomains?: string[];
     resourceTypes?: string[];
     domainType?: "thirdParty" | "firstParty";
+    isUrlFilterCaseSensitive?: boolean;
   };
 };
 
@@ -43,50 +53,71 @@ export type CompiledBundle = {
     hostnames: HostnameRule[];
   };
   cosmeticCss: string;
+  cosmetics: CosmeticDocument;
   scriptlets: ScriptletFilter[];
+  scriptletMain: string;
 };
 
-function cosmeticCss(filters: CosmeticFilter[]): string {
-  const lines: string[] = [];
-  for (const filter of filters) {
-    if (filter.isException || filter.isProcedural || filter.domains.length > 0) {
-      continue;
-    }
-    lines.push(`${filter.selector} { display: none !important; }`);
+function fnv1a(value: string): number {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < value.length; i += 1) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
   }
-  return lines.join("\n");
+  return (hash >>> 0) % 2000000000 + 1;
+}
+
+function stableId(raw: string, used: Set<number>): number {
+  let id = fnv1a(raw);
+  while (used.has(id)) {
+    id = id === 2000000000 ? 1 : id + 1;
+  }
+  used.add(id);
+  return id;
+}
+
+function compiledRegex(filter: NetworkFilter): string {
+  const body = filter.pattern.slice(1, -1);
+  return filter.matchCase ? body : `(?i)${body}`;
 }
 
 function toDnrRule(filter: NetworkFilter, id: number): DnrRule | { reason: string } {
   if (filter.isRegex) {
-    const regexFilter = filter.pattern.slice(1, -1);
-    if (Buffer.byteLength(regexFilter, "utf8") > CHROMIUM_DNR_LIMITS.maxRegexRuleBytes) {
+    const regexFilter = compiledRegex(filter);
+    if (new TextEncoder().encode(regexFilter).length > CHROMIUM_DNR_LIMITS.maxRegexRuleBytes) {
       return { reason: "regular expression exceeds the Chromium compiled size limit" };
     }
-    return {
-      id,
-      priority: filter.important ? 1000 : filter.isException ? 100 : 1,
-      action: { type: filter.isException ? "allow" : "block" },
-      condition: {
-        regexFilter,
-        ...(filter.domains.length > 0 ? { initiatorDomains: filter.domains } : {}),
-        ...(filter.excludedDomains.length > 0 ? { excludedInitiatorDomains: filter.excludedDomains } : {}),
-        ...(filter.resourceTypes.length > 0 ? { resourceTypes: filter.resourceTypes } : {}),
-        ...(filter.thirdParty === true ? { domainType: "thirdParty" as const } : {}),
-        ...(filter.thirdParty === false ? { domainType: "firstParty" as const } : {})
-      }
-    };
   }
+
+  let action: DnrRule["action"];
+  if (filter.isException && filter.document) {
+    action = { type: "allowAllRequests" };
+  } else if (filter.redirect) {
+    const resource = filter.redirect.split(":")[0]?.trim() ?? "";
+    const path = redirectPath(resource);
+    if (!path) {
+      return { reason: `redirect resource ${filter.redirect} is not bundled` };
+    }
+    action = { type: "redirect", redirect: { extensionPath: path } };
+  } else {
+    action = { type: filter.isException ? "allow" : "block" };
+  }
+
+  const resourceTypes =
+    action.type === "allowAllRequests" ? ["main_frame", "sub_frame"] : filter.resourceTypes.length > 0 ? filter.resourceTypes : undefined;
 
   return {
     id,
     priority: filter.important ? 1000 : filter.isException ? 100 : 1,
-    action: { type: filter.isException ? "allow" : "block" },
+    action,
     condition: {
-      urlFilter: filter.pattern,
+      ...(filter.isRegex ? { regexFilter: compiledRegex(filter) } : { urlFilter: filter.pattern }),
+      ...(filter.matchCase && !filter.isRegex ? { isUrlFilterCaseSensitive: true } : {}),
       ...(filter.domains.length > 0 ? { initiatorDomains: filter.domains } : {}),
       ...(filter.excludedDomains.length > 0 ? { excludedInitiatorDomains: filter.excludedDomains } : {}),
-      ...(filter.resourceTypes.length > 0 ? { resourceTypes: filter.resourceTypes } : {}),
+      ...(filter.requestDomains.length > 0 ? { requestDomains: filter.requestDomains } : {}),
+      ...(filter.excludedRequestDomains.length > 0 ? { excludedRequestDomains: filter.excludedRequestDomains } : {}),
+      ...(resourceTypes ? { resourceTypes } : {}),
       ...(filter.thirdParty === true ? { domainType: "thirdParty" as const } : {}),
       ...(filter.thirdParty === false ? { domainType: "firstParty" as const } : {})
     }
@@ -97,7 +128,7 @@ function uniqueHostnames(rules: HostnameRule[]): HostnameRule[] {
   const seen = new Set<string>();
   const out: HostnameRule[] = [];
   for (const rule of rules) {
-    const key = `${rule.isException ? "@@" : ""}${rule.wildcard ? "*." : ""}${rule.hostname}`;
+    const key = `${rule.isException ? "@@" : ""}${rule.wildcard ? "*." : ""}${rule.cname ? "cname:" : ""}${rule.hostname}`;
     if (seen.has(key)) {
       continue;
     }
@@ -107,21 +138,36 @@ function uniqueHostnames(rules: HostnameRule[]): HostnameRule[] {
   return out;
 }
 
-function hostnameFromFilter(filter: NetworkFilter): HostnameRule | null {
-  if (!filter.hostnameAnchor || filter.isRegex) {
-    return null;
+function compileScriptletMain(scriptlets: ScriptletFilter[]): string {
+  return `${scriptletLibrarySource()}
+(() => {
+  const host = location.hostname.toLowerCase();
+  const rules = ${JSON.stringify(scriptlets)};
+  const matches = (domains, excluded) => {
+    if (excluded.some((domain) => host === domain || host.endsWith("." + domain))) return false;
+    if (domains.length === 0) return true;
+    return domains.some((domain) => host === domain || host.endsWith("." + domain));
+  };
+  const excepted = new Set();
+  for (const rule of rules) {
+    if (!rule.isException || !matches(rule.domains, rule.excludedDomains)) continue;
+    excepted.add(rule.name + "\\0" + rule.args.join("\\0"));
   }
-  const host = filter.pattern.slice(2).split(/[\^\/\*$]/)[0]?.toLowerCase() ?? "";
-  if (host === "") {
-    return null;
+  for (const rule of rules) {
+    if (rule.isException || !matches(rule.domains, rule.excludedDomains)) continue;
+    if (excepted.has(rule.name + "\\0" + rule.args.join("\\0"))) continue;
+    const fn = window.__adblockScriptlets && window.__adblockScriptlets[rule.name];
+    if (typeof fn === "function") fn(...rule.args);
   }
-  return { hostname: host, wildcard: false, isException: filter.isException };
+})();
+`;
 }
 
 export function compileParsedList(
   parsed: ParsedList,
   generatedAt = new Date().toISOString(),
-  quotaOverride: CompileQuotaOverride = {}
+  quotaOverride: CompileQuotaOverride = {},
+  lists: ListMetadata[] = [parsed.metadata]
 ): CompiledBundle {
   const staticLimit = quotaOverride.staticRules ?? COMPILE_QUOTAS.staticRules;
   const dynamicLimit = Math.max(
@@ -135,11 +181,10 @@ export function compileParsedList(
   const dnrRules: DnrRule[] = [];
   const dynamicRules: DnrRule[] = [];
   const dnsFallback: HostnameRule[] = [];
+  const usedIds = new Set<number>();
   let staticRegexUsed = 0;
   let dynamicRegexUsed = 0;
   let redirectedToDns = 0;
-  let nextStaticId = 1;
-  let nextDynamicId = 1;
 
   for (const filter of sortFiltersByValue(parsed.network)) {
     const wantsStatic = dnrRules.length < staticLimit && (!filter.isRegex || staticRegexUsed < staticRegexLimit);
@@ -147,7 +192,7 @@ export function compileParsedList(
       !wantsStatic && dynamicRules.length < dynamicLimit && (!filter.isRegex || dynamicRegexUsed < dynamicRegexLimit);
 
     if (!wantsStatic && !wantsDynamic) {
-      const hostname = hostnameFromFilter(filter);
+      const hostname = hostnameFromNetwork(filter);
       if (hostname) {
         dnsFallback.push(hostname);
         redirectedToDns += 1;
@@ -166,7 +211,7 @@ export function compileParsedList(
       continue;
     }
 
-    const rule = toDnrRule(filter, wantsStatic ? nextStaticId : nextDynamicId);
+    const rule = toDnrRule(filter, stableId(`${wantsStatic ? "s" : "d"}:${filter.raw}`, usedIds));
     if ("reason" in rule) {
       rejected.push({ raw: filter.raw, reason: rule.reason });
       continue;
@@ -174,25 +219,20 @@ export function compileParsedList(
 
     if (wantsStatic) {
       dnrRules.push(rule);
-      nextStaticId += 1;
-      if (filter.isRegex) {
-        staticRegexUsed += 1;
-      }
+      if (filter.isRegex) staticRegexUsed += 1;
     } else {
       dynamicRules.push(rule);
-      nextDynamicId += 1;
-      if (filter.isRegex) {
-        dynamicRegexUsed += 1;
-      }
+      if (filter.isRegex) dynamicRegexUsed += 1;
     }
   }
 
   const hostnames = uniqueHostnames([...parsed.hostnames, ...dnsFallback]);
-  const css = cosmeticCss(parsed.cosmetic);
+  const cosmetics = compileCosmetics(parsed.cosmetic);
+  const scriptlets = parsed.scriptlets;
   const report: CompileReport = {
     acceptedNetwork: dnrRules.length + dynamicRules.length,
     acceptedCosmetic: parsed.cosmetic.length,
-    acceptedScriptlets: parsed.scriptlets.length,
+    acceptedScriptlets: scriptlets.length,
     acceptedHostnames: hostnames.length,
     rejected,
     staticRuleCount: dnrRules.length,
@@ -209,27 +249,21 @@ export function compileParsedList(
       dynamicRegexLimit,
       sessionReserved: COMPILE_QUOTAS.reservedSessionRulesForPolicy,
       redirectedToDns
-    }
-  };
-
-  const artifacts: CompiledArtifacts = {
-    version: COMPILED_ARTIFACT_VERSION,
-    generatedAt,
-    staticRulesets: [
-      {
-        id: "core",
-        enabled: true,
-        path: "rulesets/core.json"
-      }
-    ],
-    cosmeticCss: css,
-    scriptlets: parsed.scriptlets,
-    hostnames,
-    report
+    },
+    lists
   };
 
   return {
-    artifacts,
+    artifacts: {
+      version: COMPILED_ARTIFACT_VERSION,
+      generatedAt,
+      lists,
+      staticRulesets: [{ id: "core", enabled: true, path: "rulesets/core.json" }],
+      cosmeticCss: cosmetics.css,
+      scriptlets,
+      hostnames,
+      report
+    },
     dnrRules,
     dynamicRules,
     hostnameDocument: {
@@ -237,8 +271,10 @@ export function compileParsedList(
       generatedAt,
       hostnames
     },
-    cosmeticCss: css,
-    scriptlets: parsed.scriptlets
+    cosmeticCss: cosmetics.css,
+    cosmetics: cosmetics.document,
+    scriptlets,
+    scriptletMain: compileScriptletMain(scriptlets)
   };
 }
 
@@ -247,5 +283,11 @@ export function compileFilterTexts(
   generatedAt = new Date().toISOString(),
   quotaOverride: CompileQuotaOverride = {}
 ): CompiledBundle {
-  return compileParsedList(mergeParsedLists(texts.map((text) => parseFilterList(text))), generatedAt, quotaOverride);
+  const parsedLists = texts.map((text) => parseFilterList(text));
+  return compileParsedList(
+    mergeParsedLists(parsedLists),
+    generatedAt,
+    quotaOverride,
+    parsedLists.map((list) => list.metadata)
+  );
 }

@@ -5,6 +5,50 @@ import { readState } from "../shared/storage.js";
 
 const STYLE_ID = "adblock-cosmetic-style";
 
+type CosmeticDocument = {
+  generic: string[];
+  specific: Array<{ selector: string; domains: string[]; excludedDomains: string[]; style: string | null }>;
+  exceptions: Array<{ selector: string; domains: string[]; excludedDomains: string[] }>;
+  procedural: Array<{ selector: string; domains: string[]; excludedDomains: string[]; isException: boolean }>;
+};
+
+function hostMatches(host: string, domains: string[], excluded: string[]): boolean {
+  if (excluded.some((domain) => host === domain || host.endsWith(`.${domain}`))) {
+    return false;
+  }
+  if (domains.length === 0) {
+    return true;
+  }
+  return domains.some((domain) => host === domain || host.endsWith(`.${domain}`));
+}
+
+function cssForHost(documentModel: CosmeticDocument, host: string): string {
+  const excepted = new Set(
+    documentModel.exceptions.filter((entry) => hostMatches(host, entry.domains, entry.excludedDomains)).map((entry) => entry.selector)
+  );
+  const rules: string[] = [];
+  for (const selector of documentModel.generic) {
+    if (!excepted.has(selector)) {
+      rules.push(`${selector} { display: none !important; }`);
+    }
+  }
+  for (const entry of documentModel.specific) {
+    if (!hostMatches(host, entry.domains, entry.excludedDomains) || excepted.has(entry.selector)) {
+      continue;
+    }
+    rules.push(`${entry.selector} { ${entry.style ?? "display: none !important;"} }`);
+  }
+  for (const entry of documentModel.procedural) {
+    if (entry.isException || !hostMatches(host, entry.domains, entry.excludedDomains)) {
+      continue;
+    }
+    if (entry.selector.includes(":has(") && !entry.selector.includes(":xpath(") && !entry.selector.includes(":matches-css(")) {
+      rules.push(`${entry.selector.replace(/:-abp-has\(/g, ":has(")} { display: none !important; }`);
+    }
+  }
+  return rules.join("\n");
+}
+
 function applyCss(css: string): void {
   const existing = document.getElementById(STYLE_ID);
   if (existing) {
@@ -22,31 +66,136 @@ function applyCss(css: string): void {
   }
 }
 
+function hideNode(node: Element | null): void {
+  if (node instanceof HTMLElement) {
+    node.style.setProperty("display", "none", "important");
+  }
+}
+
+function matchesCss(node: Element, spec: string): boolean {
+  const match = spec.match(/^([^:]+):\s*(.+)$/);
+  if (!match) {
+    return false;
+  }
+  const property = (match[1] ?? "").trim();
+  const expected = (match[2] ?? "").trim();
+  const value = getComputedStyle(node).getPropertyValue(property);
+  try {
+    return new RegExp(expected).test(value);
+  } catch {
+    return value.includes(expected);
+  }
+}
+
+function applyProcedural(documentModel: CosmeticDocument, host: string): void {
+  const excepted = new Set(
+    documentModel.procedural.filter((entry) => entry.isException && hostMatches(host, entry.domains, entry.excludedDomains)).map((entry) => entry.selector)
+  );
+  const run = (): void => {
+    for (const entry of documentModel.procedural) {
+      if (entry.isException || excepted.has(entry.selector) || !hostMatches(host, entry.domains, entry.excludedDomains)) {
+        continue;
+      }
+      const selector = entry.selector;
+      if (selector.startsWith(":xpath(") || selector.includes(":xpath(")) {
+        const expression = selector.replace(/^:xpath\(/, "").replace(/\)$/, "");
+        try {
+          const result = document.evaluate(expression, document, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null);
+          for (let i = 0; i < result.snapshotLength; i += 1) {
+            const node = result.snapshotItem(i);
+            if (node instanceof Element) {
+              hideNode(node);
+            }
+          }
+        } catch {
+          continue;
+        }
+        continue;
+      }
+      const hasText = selector.match(/^(.*):has-text\((.*)\)$/) ?? selector.match(/^(.*):contains\((.*)\)$/);
+      if (hasText) {
+        const base = (hasText[1] ?? "*").trim() || "*";
+        const needle = (hasText[2] ?? "").replace(/^['"]|['"]$/g, "");
+        document.querySelectorAll(base).forEach((node) => {
+          if ((node.textContent ?? "").includes(needle)) {
+            hideNode(node);
+          }
+        });
+        continue;
+      }
+      const cssMatch = selector.match(/^(.*):matches-css\((.*)\)$/);
+      if (cssMatch) {
+        const base = (cssMatch[1] ?? "*").trim() || "*";
+        document.querySelectorAll(base).forEach((node) => {
+          if (matchesCss(node, cssMatch[2] ?? "")) {
+            hideNode(node);
+          }
+        });
+        continue;
+      }
+      const upward = selector.match(/^(.*):upward\((\d+)\)$/);
+      if (upward) {
+        const base = (upward[1] ?? "*").trim() || "*";
+        const steps = Number(upward[2] ?? "0");
+        document.querySelectorAll(base).forEach((node) => {
+          let current: Element | null = node;
+          for (let i = 0; i < steps && current; i += 1) {
+            current = current.parentElement;
+          }
+          hideNode(current);
+        });
+      }
+    }
+  };
+  run();
+  const observe = (): void => {
+    if (!document.documentElement) {
+      return;
+    }
+    new MutationObserver(run).observe(document.documentElement, { childList: true, subtree: true });
+  };
+  if (document.documentElement) {
+    observe();
+  } else {
+    document.addEventListener("DOMContentLoaded", observe, { once: true });
+  }
+}
+
+function emptyDocument(): CosmeticDocument {
+  return { generic: [], specific: [], exceptions: [], procedural: [] };
+}
+
 async function run(): Promise<void> {
   const state = await readState();
   const host = hostFromUrl(location.href);
-  if (isPaused(state, host)) {
+  if (host === null || isPaused(state, host)) {
     applyCss("");
     return;
   }
-  const stored = await chrome.storage.local.get("adblock.cosmeticCss");
-  const packaged = typeof stored["adblock.cosmeticCss"] === "string" ? stored["adblock.cosmeticCss"] : "";
+  const stored = await chrome.storage.local.get(["adblock.cosmetics", "adblock.cosmeticCss"]);
+  const packaged =
+    stored["adblock.cosmetics"] && typeof stored["adblock.cosmetics"] === "object"
+      ? (stored["adblock.cosmetics"] as CosmeticDocument)
+      : emptyDocument();
+  const fallbackCss = typeof stored["adblock.cosmeticCss"] === "string" ? stored["adblock.cosmeticCss"] : "";
   const customCss = state.customFilters
-    .filter((line) => line.includes("##") && !line.includes("#@#") && !line.includes("#%#"))
+    .filter((line) => line.includes("##") && !line.includes("#@#") && !line.includes("#%#") && !line.includes("#?#"))
     .map((line) => {
       const selector = line.slice(line.indexOf("##") + 2).trim();
       const domainText = line.slice(0, line.indexOf("##")).trim().toLowerCase();
-      if (selector === "") {
+      if (selector === "" || selector.startsWith("+js(")) {
         return "";
       }
-      if (domainText !== "" && host !== null && domainText !== host && !host.endsWith(`.${domainText}`)) {
+      if (domainText !== "" && domainText !== host && !host.endsWith(`.${domainText}`)) {
         return "";
       }
       return `${selector} { display: none !important; }`;
     })
     .filter((line) => line !== "")
     .join("\n");
-  applyCss(`${packaged}\n${customCss}`);
+  const generated = packaged.generic.length + packaged.specific.length + packaged.procedural.length > 0 ? cssForHost(packaged, host) : fallbackCss;
+  applyCss(`${generated}\n${customCss}`);
+  applyProcedural(packaged, host);
 }
 
 void run();

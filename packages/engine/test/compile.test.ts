@@ -1,6 +1,7 @@
 // Copyright 2026 ash manvi. Licensed under the Apache License, Version 2.0.
 
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { compileFilterTexts } from "../src/compile.ts";
 
@@ -21,6 +22,7 @@ test("compilation turns verified list text into extension, cosmetic, and DNS art
   assert.match(compiled.cosmeticCss, /\.ad-banner/);
   assert.equal(compiled.artifacts.report.acceptedCosmetic, 2);
   assert.equal(compiled.artifacts.staticRulesets[0]?.id, "core");
+  assert.equal(typeof compiled.dnrRules[0]?.id, "number");
 });
 
 test("quota pressure keeps exceptions and hostname blocks ahead of lower value filters", () => {
@@ -48,3 +50,29 @@ test("quota pressure keeps exceptions and hostname blocks ahead of lower value f
   );
   assert.equal(compiled.hostnameDocument.hostnames.some((rule) => rule.hostname === "high-value.example"), true);
 });
+
+test("compilation of public list fragments records versions, stable identifiers, and DNS hostnames", async () => {
+  const texts = await Promise.all([
+    readFile(new URL("./fixtures/easylist-fragment.txt", import.meta.url), "utf8"),
+    readFile(new URL("./fixtures/easyprivacy-fragment.txt", import.meta.url), "utf8")
+  ]);
+  const first = compileFilterTexts(texts, "2026-12-31T00:00:00.000Z");
+  const second = compileFilterTexts(texts, "2026-12-31T00:00:00.000Z");
+  assert.equal(first.artifacts.lists[0]?.title, "EasyList");
+  assert.equal(first.artifacts.lists[1]?.version, "202612310849");
+  assert.deepEqual(
+    first.dnrRules.map((rule) => rule.id),
+    second.dnrRules.map((rule) => rule.id)
+  );
+  assert.equal(first.dnrRules.some((rule) => rule.action.type === "allowAllRequests"), true);
+  assert.equal(first.hostnameDocument.hostnames.some((rule) => rule.hostname === "doubleclick.net" && rule.wildcard), true);
+  assert.equal(first.artifacts.report.quota.staticUsed, first.dnrRules.length);
+});
+
+test("redirect filters compile onto bundled extension resources", () => {
+  const compiled = compileFilterTexts(["||ads.example/banner.js$script,redirect=noop.js\n"], "2026-12-31T00:00:00.000Z");
+  assert.equal(compiled.dnrRules[0]?.action.type, "redirect");
+  assert.equal(compiled.dnrRules[0]?.action.redirect?.extensionPath, "/resources/noop.js");
+  assert.equal(compiled.dnrRules[0]?.condition.resourceTypes?.includes("script"), true);
+});
+

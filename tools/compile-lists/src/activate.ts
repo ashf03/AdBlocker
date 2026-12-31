@@ -19,7 +19,9 @@ export async function activateCompiledBundle(bundle: CompiledBundle): Promise<vo
   await writeJson(join(staging, "rulesets", "core.json"), bundle.dnrRules);
   await writeJson(join(staging, "dynamic-rules.json"), bundle.dynamicRules);
   await writeFile(join(staging, "cosmetics.css"), `${bundle.cosmeticCss}\n`, "utf8");
+  await writeJson(join(staging, "cosmetics.json"), bundle.cosmetics);
   await writeJson(join(staging, "scriptlets.json"), bundle.scriptlets);
+  await writeFile(join(staging, "scriptlet-main.js"), bundle.scriptletMain, "utf8");
   await writeJson(join(staging, "hostnames.json"), bundle.hostnameDocument);
   await writeJson(join(staging, "report.json"), bundle.artifacts.report);
 

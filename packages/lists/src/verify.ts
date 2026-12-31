@@ -1,6 +1,7 @@
 // Copyright 2026 ash manvi. Licensed under the Apache License, Version 2.0.
 
 import { createHash } from "node:crypto";
+import { looksLikeFilterList, parseListHeader } from "./metadata.js";
 import type { DownloadMeta, ListRecord, VerifiedList } from "./model.js";
 
 export function sha256Hex(text: string): string {
@@ -31,5 +32,13 @@ export function verifyDownloadedList(record: ListRecord, text: string, meta: Dow
   if (head.includes("<html") || head.includes("<!doctype html")) {
     throw new Error(`list ${record.id} looks like an HTML error page`);
   }
-  return { record, text, meta };
+  if (!looksLikeFilterList(text)) {
+    throw new Error(`list ${record.id} does not contain recognizable filter syntax`);
+  }
+  const header = parseListHeader(text);
+  const hostsStyle = text.split(/\r?\n/).some((line) => /^(0\.0\.0\.0|127\.0\.0\.1|::1|::)\s+\S+/.test(line.trim()));
+  if (header.version === null && header.title === null && !hostsStyle) {
+    throw new Error(`list ${record.id} is missing title and version metadata`);
+  }
+  return { record, text, meta, header };
 }

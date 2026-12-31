@@ -23,7 +23,9 @@ async function publishArtifacts(): Promise<chrome.declarativeNetRequest.Rule[]> 
   const artifacts = await loadPackagedArtifacts();
   await chrome.storage.local.set({
     "adblock.cosmeticCss": artifacts.css,
+    "adblock.cosmetics": artifacts.cosmetics,
     "adblock.compileReport": artifacts.manifest.report,
+    "adblock.listMetadata": artifacts.manifest.lists ?? [],
     "adblock.artifactGeneratedAt": artifacts.manifest.generatedAt,
     "adblock.compiledDynamicRules": artifacts.dynamicRules
   });

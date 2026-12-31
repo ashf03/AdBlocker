@@ -14,6 +14,7 @@ type hostnameRule struct {
 	Hostname    string `json:"hostname"`
 	Wildcard    bool   `json:"wildcard"`
 	IsException bool   `json:"isException"`
+	Cname       bool   `json:"cname"`
 }
 
 type hostnameDocument struct {
@@ -26,12 +27,14 @@ type List struct {
 	blocked    map[string]struct{}
 	exceptions map[string]struct{}
 	wildcards  []string
+	cnames     map[string]struct{}
 }
 
 func New() *List {
 	return &List{
 		blocked:    make(map[string]struct{}),
 		exceptions: make(map[string]struct{}),
+		cnames:     make(map[string]struct{}),
 	}
 }
 
@@ -55,11 +58,15 @@ func (l *List) Load(path string) error {
 func (l *List) Replace(rules []hostnameRule) {
 	blocked := make(map[string]struct{})
 	exceptions := make(map[string]struct{})
+	cnames := make(map[string]struct{})
 	wildcards := make([]string, 0)
 	for _, rule := range rules {
 		host := strings.ToLower(strings.TrimSuffix(rule.Hostname, "."))
 		if host == "" {
 			continue
+		}
+		if rule.Cname {
+			cnames[host] = struct{}{}
 		}
 		if rule.IsException {
 			exceptions[host] = struct{}{}
@@ -75,6 +82,17 @@ func (l *List) Replace(rules []hostnameRule) {
 	l.blocked = blocked
 	l.exceptions = exceptions
 	l.wildcards = wildcards
+	l.cnames = cnames
+}
+
+func (l *List) CnameTargets() []string {
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+	out := make([]string, 0, len(l.cnames))
+	for host := range l.cnames {
+		out = append(out, host)
+	}
+	return out
 }
 
 func (l *List) Blocked(hostname string, paused bool, allowlist map[string]struct{}) bool {

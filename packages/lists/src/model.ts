@@ -30,6 +30,11 @@ export type VerifiedList = {
   record: ListRecord;
   text: string;
   meta: DownloadMeta;
+  header: {
+    title: string | null;
+    version: string | null;
+    expires: string | null;
+  };
 };
 
 export const CATALOG_PATH = "packages/lists/catalog/default.json";
