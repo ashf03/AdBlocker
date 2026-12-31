@@ -4,28 +4,44 @@ package control
 
 import "testing"
 
-func TestDecodeRequestAcceptsHealth(t *testing.T) {
-	req, err := DecodeRequest([]byte(`{"version":1,"id":"abc","command":"health"}`))
-	if err != nil {
-		t.Fatalf("expected a valid health request, got %v", err)
+func TestDecodeRequestAcceptsVersionedCommands(t *testing.T) {
+	cases := []string{
+		`{"version":1,"id":"health","command":"health"}`,
+		`{"version":1,"id":"stats","command":"stats"}`,
+		`{"version":1,"id":"pause","command":"pause"}`,
+		`{"version":1,"id":"resume","command":"resume"}`,
+		`{"version":1,"id":"allowlist","command":"allowlist","payload":{"hosts":["example.com"]}}`,
+		`{"version":1,"id":"refreshLists","command":"refresh_lists","payload":{"enabledListIds":["easylist"],"updateCadenceHours":12}}`,
 	}
-	if req.Command != CommandHealth {
-		t.Fatalf("expected health command, got %s", req.Command)
+	for _, raw := range cases {
+		if _, err := DecodeRequest([]byte(raw)); err != nil {
+			t.Fatalf("expected %s to be accepted, got %v", raw, err)
+		}
 	}
 }
 
-func TestDecodeRequestRejectsUnknownCommand(t *testing.T) {
-	if _, err := DecodeRequest([]byte(`{"version":1,"id":"abc","command":"explode"}`)); err == nil {
-		t.Fatal("expected unknown commands to be rejected")
+func TestDecodeRequestRejectsUnknownMalformedAndInvalidPayloads(t *testing.T) {
+	cases := []string{
+		`{"version":1,"id":"abc","command":"explode"}`,
+		`{"version":2,"id":"abc","command":"health"}`,
+		`{"version":1,"command":"health"}`,
+		`not-json`,
+		`{"version":1,"id":"allowlist","command":"allowlist"}`,
+		`{"version":1,"id":"allowlist","command":"allowlist","payload":{"hosts":"example.com"}}`,
+		`{"version":1,"id":"set","command":"set_query_log","payload":{"enabled":"yes"}}`,
+	}
+	for _, raw := range cases {
+		if _, err := DecodeRequest([]byte(raw)); err == nil {
+			t.Fatalf("expected %s to be rejected", raw)
+		}
 	}
 }
 
-func TestDecodeRequestAcceptsRefreshLists(t *testing.T) {
-	req, err := DecodeRequest([]byte(`{"version":1,"id":"refreshLists","command":"refresh_lists","payload":{"enabledListIds":["easylist"]}}`))
-	if err != nil {
-		t.Fatalf("expected refresh_lists to be accepted, got %v", err)
+func TestDecodeResponseRequiresVersionAndID(t *testing.T) {
+	if _, err := DecodeResponse([]byte(`{"version":1,"id":"health","ok":true}`)); err != nil {
+		t.Fatalf("expected a valid response, got %v", err)
 	}
-	if req.Command != CommandRefreshList {
-		t.Fatalf("expected refresh_lists, got %s", req.Command)
+	if _, err := DecodeResponse([]byte(`{"version":1,"ok":true}`)); err == nil {
+		t.Fatal("expected a response without an id to be rejected")
 	}
 }

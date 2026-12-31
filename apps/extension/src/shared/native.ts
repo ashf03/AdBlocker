@@ -85,12 +85,22 @@ export function parseNativeHealth(response: NativeResponse): NativeHealth {
   };
 }
 
-export function nativeStatusLabel(available: boolean, dnsReady: boolean): string {
+export function nativeStatusLabel(
+  available: boolean,
+  dnsReady: boolean,
+  stats?: { blocked?: number; allowed?: number }
+): string {
   if (!available) {
     return "The local network service is not reachable, and browser protection still runs on its own";
   }
+  const blocked = typeof stats?.blocked === "number" ? stats.blocked : null;
+  const allowed = typeof stats?.allowed === "number" ? stats.allowed : null;
+  const counts =
+    blocked !== null && allowed !== null
+      ? ` The resolver has blocked ${blocked} names and forwarded ${allowed} names.`
+      : "";
   if (dnsReady) {
-    return "The local network service is reachable, and DNS protection is active";
+    return `The local network service is reachable, and DNS protection is active.${counts}`;
   }
-  return "The local network service is reachable, and DNS serving is not ready yet";
+  return `The local network service is reachable, and DNS serving is not ready yet.${counts}`;
 }

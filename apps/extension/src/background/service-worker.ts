@@ -202,6 +202,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       void clearRequestLog().then(() => sendResponse({ ok: true }));
       return true;
     }
+    if (message.type === "adblock.nativeStats") {
+      sendNativeCommand(NATIVE_COMMANDS.stats)
+        .then((response) => sendResponse(response))
+        .catch((error: unknown) => {
+          sendResponse({ ok: false, error: error instanceof Error ? error.message : "native stats failed" });
+        });
+      return true;
+    }
     if (message.type === "adblock.queryLog") {
       sendNativeCommand(NATIVE_COMMANDS.queryLog)
         .then((response) => sendResponse(response))

@@ -55,13 +55,83 @@ func DecodeRequest(raw []byte) (Request, error) {
 	}
 	switch req.Command {
 	case CommandHealth, CommandStats, CommandPause, CommandResume, CommandAllowlist, CommandRefreshList, CommandQueryLog, CommandSetQueryLog, CommandClearQueryLog:
-		return req, nil
 	default:
 		return Request{}, fmt.Errorf("unknown command %q", req.Command)
 	}
+	if err := validatePayload(req); err != nil {
+		return Request{}, err
+	}
+	return req, nil
+}
+
+func DecodeResponse(raw []byte) (Response, error) {
+	var resp Response
+	if err := json.Unmarshal(raw, &resp); err != nil {
+		return Response{}, fmt.Errorf("response is not valid JSON: %w", err)
+	}
+	if resp.Version != APIVersion {
+		return Response{}, fmt.Errorf("unsupported API version %d", resp.Version)
+	}
+	if resp.ID == "" {
+		return Response{}, fmt.Errorf("response id is required")
+	}
+	return resp, nil
 }
 
 func EncodeResponse(resp Response) ([]byte, error) {
 	resp.Version = APIVersion
 	return json.Marshal(resp)
+}
+
+func validatePayload(req Request) error {
+	switch req.Command {
+	case CommandAllowlist:
+		if req.Payload == nil {
+			return fmt.Errorf("allowlist payload is required")
+		}
+		if _, ok := req.Payload["hosts"]; !ok {
+			return fmt.Errorf("allowlist payload must include hosts")
+		}
+		if _, err := stringList(req.Payload["hosts"]); err != nil {
+			return fmt.Errorf("allowlist hosts %w", err)
+		}
+	case CommandRefreshList:
+		if req.Payload == nil {
+			return nil
+		}
+		if value, ok := req.Payload["enabledListIds"]; ok {
+			if _, err := stringList(value); err != nil {
+				return fmt.Errorf("refresh_lists enabledListIds %w", err)
+			}
+		}
+		if value, ok := req.Payload["updateCadenceHours"]; ok {
+			if _, ok := value.(float64); !ok {
+				return fmt.Errorf("refresh_lists updateCadenceHours must be a number")
+			}
+		}
+	case CommandSetQueryLog:
+		if req.Payload == nil {
+			return fmt.Errorf("set_query_log payload is required")
+		}
+		if _, ok := req.Payload["enabled"].(bool); !ok {
+			return fmt.Errorf("set_query_log enabled must be a boolean")
+		}
+	}
+	return nil
+}
+
+func stringList(value any) ([]string, error) {
+	raw, ok := value.([]any)
+	if !ok {
+		return nil, fmt.Errorf("must be an array of strings")
+	}
+	out := make([]string, 0, len(raw))
+	for _, item := range raw {
+		text, ok := item.(string)
+		if !ok {
+			return nil, fmt.Errorf("must be an array of strings")
+		}
+		out = append(out, text)
+	}
+	return out, nil
 }

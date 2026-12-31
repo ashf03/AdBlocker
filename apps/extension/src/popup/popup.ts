@@ -103,7 +103,7 @@ async function renderProtection(): Promise<void> {
   blockedNumber.textContent = String(count);
   blockedLabel.textContent = blockedCountLabel(count);
   setMood(summary, state.enabled);
-  nativeLabel.textContent = nativeStatusLabel(state.nativeHostAvailable, state.dnsReady);
+  nativeLabel.textContent = await nativeStatusText(state.nativeHostAvailable, state.dnsReady);
   if (report && typeof report === "object" && report !== null && "acceptedNetwork" in report) {
     const acceptedNetwork = Number((report as { acceptedNetwork: number }).acceptedNetwork);
     const acceptedHostnames = Number((report as { acceptedHostnames?: number }).acceptedHostnames ?? 0);
@@ -134,10 +134,14 @@ async function renderSettings(): Promise<void> {
     list.appendChild(item);
   }
   requireElement<HTMLTextAreaElement>("custom-filters").value = state.customFilters.join("\n");
-  requireElement<HTMLParagraphElement>("native-status").textContent = nativeStatusLabel(
+  requireElement<HTMLParagraphElement>("native-status").textContent = await nativeStatusText(
     state.nativeHostAvailable,
     state.dnsReady
   );
+  const nativeAbsent = !state.nativeHostAvailable;
+  requireElement<HTMLButtonElement>("refresh-lists").disabled = nativeAbsent;
+  requireElement<HTMLButtonElement>("toggle-query-log").disabled = nativeAbsent;
+  requireElement<HTMLButtonElement>("clear-query-log").disabled = nativeAbsent;
   requireElement<HTMLButtonElement>("toggle-log").textContent = state.requestLogEnabled
     ? "Turn request logging off"
     : "Turn request logging on";
@@ -216,6 +220,9 @@ function renderPreview(): void {
   requireElement<HTMLParagraphElement>("native-status").textContent = nativeStatusLabel(false, false);
   requireElement<HTMLButtonElement>("toggle-query-log").textContent = "Turn DNS query logging on";
   requireElement<HTMLPreElement>("query-log").textContent = "The local network service is not reachable, so the DNS query log cannot be read";
+  requireElement<HTMLButtonElement>("refresh-lists").disabled = true;
+  requireElement<HTMLButtonElement>("toggle-query-log").disabled = true;
+  requireElement<HTMLButtonElement>("clear-query-log").disabled = true;
   document.body.dataset.mood = "active";
   requireElement<HTMLSelectElement>("update-cadence").value = "12";
   const subscriptionList = requireElement<HTMLUListElement>("list-subscriptions");
@@ -319,6 +326,23 @@ async function startPicker(): Promise<void> {
 
 async function openLogger(): Promise<void> {
   await chrome.tabs.create({ url: chrome.runtime.getURL("src/logger/logger.html") });
+}
+
+async function nativeStatusText(available: boolean, dnsReady: boolean): Promise<string> {
+  if (!available) {
+    return nativeStatusLabel(false, false);
+  }
+  const stats = (await chrome.runtime.sendMessage({ type: "adblock.nativeStats" })) as
+    | { ok?: boolean; payload?: { blocked?: unknown; allowed?: unknown } }
+    | undefined;
+  const counts: { blocked?: number; allowed?: number } = {};
+  if (typeof stats?.payload?.blocked === "number") {
+    counts.blocked = stats.payload.blocked;
+  }
+  if (typeof stats?.payload?.allowed === "number") {
+    counts.allowed = stats.payload.allowed;
+  }
+  return nativeStatusLabel(true, dnsReady, counts);
 }
 
 function formatQueryLog(payload: Record<string, unknown> | undefined): string {

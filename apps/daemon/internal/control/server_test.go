@@ -78,6 +78,14 @@ func TestControlServerAlignsAllowlistPauseAndRefresh(t *testing.T) {
 	if !refresh.OK {
 		t.Fatalf("refresh failed: %s", refresh.Error)
 	}
+	stats := roundTrip(t, socket, control.Request{Version: 1, ID: "stats", Command: control.CommandStats, Token: "test-token"})
+	if !stats.OK {
+		t.Fatalf("stats failed: %s", stats.Error)
+	}
+	malformed := roundTrip(t, socket, control.Request{Version: 1, ID: "allowlist", Command: control.CommandAllowlist, Token: "test-token"})
+	if malformed.OK {
+		t.Fatal("expected an allowlist request without hosts to be rejected")
+	}
 	reloaded := runtime.NewState()
 	if err := reloaded.LoadPolicy(policyPath); err != nil {
 		t.Fatal(err)

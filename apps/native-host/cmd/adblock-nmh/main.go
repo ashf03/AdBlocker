@@ -5,68 +5,31 @@ package main
 import (
 	"os"
 	"path/filepath"
-	"strings"
 
-	"adblock/apps/native-host/internal/forward"
 	"adblock/apps/native-host/internal/origin"
-	"adblock/apps/native-host/internal/refresh"
-	"adblock/apps/native-host/internal/stdio"
+	"adblock/apps/native-host/internal/session"
 	"adblock/packages/control"
 )
 
 func main() {
-	caller, err := origin.Caller(os.Args)
-	if err != nil {
-		os.Exit(1)
-	}
 	dataDir := resolveDataDir()
 	allowed, err := origin.LoadAllowed(originPaths(dataDir))
-	if err != nil || !origin.Allowed(caller, allowed) {
+	if err != nil {
 		os.Exit(1)
 	}
 	socket := control.DefaultControlSocket
 	if value := os.Getenv("ADBLOCK_CONTROL_SOCKET"); value != "" {
 		socket = value
 	}
-	updater := resolveUpdater()
-	token := loadToken(dataDir)
-	for {
-		raw, err := stdio.ReadMessage(os.Stdin)
-		if err != nil {
-			return
-		}
-		req, err := control.DecodeRequest(raw)
-		if err != nil {
-			writeResponse(control.Response{OK: false, Error: err.Error()})
-			continue
-		}
-		req.Token = token
-		if req.Command == control.CommandRefreshList {
-			payload, err := refresh.Apply(req, dataDir, updater)
-			if err != nil {
-				writeResponse(control.Response{ID: req.ID, OK: false, Error: err.Error()})
-				continue
-			}
-			resp, err := forward.Send(socket, req)
-			if err != nil {
-				writeResponse(control.Response{ID: req.ID, OK: false, Error: err.Error()})
-				continue
-			}
-			if resp.Payload == nil {
-				resp.Payload = map[string]any{}
-			}
-			for key, value := range payload {
-				resp.Payload[key] = value
-			}
-			writeResponse(resp)
-			continue
-		}
-		resp, err := forward.Send(socket, req)
-		if err != nil {
-			writeResponse(control.Response{ID: req.ID, OK: false, Error: err.Error()})
-			continue
-		}
-		writeResponse(resp)
+	if err := session.Run(os.Stdin, os.Stdout, session.Config{
+		Args:    os.Args,
+		DataDir: dataDir,
+		Socket:  socket,
+		Updater: resolveUpdater(),
+		Token:   session.LoadToken(dataDir),
+		Allowed: allowed,
+	}); err != nil {
+		os.Exit(1)
 	}
 }
 
@@ -109,14 +72,6 @@ func resolveUpdater() string {
 	return ""
 }
 
-func loadToken(dataDir string) string {
-	raw, err := os.ReadFile(filepath.Join(dataDir, "control.token"))
-	if err != nil {
-		return ""
-	}
-	return strings.TrimSpace(string(raw))
-}
-
 func findRepoRoot() string {
 	cwd, err := os.Getwd()
 	if err != nil {
@@ -148,12 +103,4 @@ func findRepoRoot() string {
 		}
 		dir = parent
 	}
-}
-
-func writeResponse(resp control.Response) {
-	payload, err := control.EncodeResponse(resp)
-	if err != nil {
-		return
-	}
-	_ = stdio.WriteMessage(os.Stdout, payload)
 }

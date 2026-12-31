@@ -39,6 +39,8 @@ test("native health reports DNS readiness and rejects a mismatched API version",
   assert.equal(parseNativeResponse({ version: 2, id: "health", ok: true }).ok, false);
   assert.equal(parseNativeHealth({ version: 1, id: "health", ok: false }).available, false);
   assert.match(nativeStatusLabel(false, false), /not reachable/);
+  assert.match(nativeStatusLabel(false, false), /browser protection still runs on its own/);
   assert.match(nativeStatusLabel(true, false), /not ready yet/);
   assert.match(nativeStatusLabel(true, true), /DNS protection is active/);
+  assert.match(nativeStatusLabel(true, true, { blocked: 4, allowed: 9 }), /blocked 4 names and forwarded 9 names/);
 });
