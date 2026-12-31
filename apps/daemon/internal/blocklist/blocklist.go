@@ -103,7 +103,7 @@ func (l *List) Blocked(hostname string, paused bool, allowlist map[string]struct
 	if host == "" {
 		return false
 	}
-	if _, ok := allowlist[host]; ok {
+	if hostAllowed(host, allowlist) {
 		return false
 	}
 	l.mu.RLock()
@@ -116,6 +116,18 @@ func (l *List) Blocked(hostname string, paused bool, allowlist map[string]struct
 	}
 	for _, suffix := range l.wildcards {
 		if host == suffix || strings.HasSuffix(host, "."+suffix) {
+			return true
+		}
+	}
+	return false
+}
+
+func hostAllowed(host string, allowlist map[string]struct{}) bool {
+	if _, ok := allowlist[host]; ok {
+		return true
+	}
+	for suffix := range allowlist {
+		if suffix != "" && strings.HasSuffix(host, "."+suffix) {
 			return true
 		}
 	}

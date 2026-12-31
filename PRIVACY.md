@@ -24,7 +24,7 @@ A user may enable a local request log or DNS query log to diagnose a broken page
 
 ## Permissions
 
-The Chromium extension will request only the permissions required to filter requests, inject cosmetic rules, store local settings, talk to the optional native host, and fetch list updates. The local service will request only the privileges required to answer DNS queries and to apply the user's chosen resolver configuration. Permission justifications in store listings must match this document.
+The Chromium extension will request only the permissions required to filter requests, inject cosmetic rules, store local settings, talk to the optional native host, fetch list updates, and observe requests for the optional local request log. The local service will request only the privileges required to answer DNS queries and to apply the user's chosen resolver configuration. Permission justifications in store listings must match this document.
 
 ## Children
 

@@ -7,7 +7,7 @@
 
 :root {
   color-scheme: light;
-  --paper: #f6edd8;
+  --paper: #fbf6e8;
   --paper-deep: #efe3c6;
   --ink: #2b2418;
   --ink-soft: #5c513f;
@@ -17,6 +17,9 @@
   --sky: #9ec4e6;
   --sun: #f3d36a;
   --card: #fff8ea;
+  --rule: 28px;
+  --margin: #d45b5b;
+  --rule-line: rgba(108, 148, 196, 0.42);
 }
 
 * {
@@ -26,25 +29,51 @@
 html,
 body {
   margin: 0;
-  width: 384px;
+  width: 400px;
 }
 
 body {
-  max-height: 580px;
+  max-height: 620px;
   overflow: auto;
   color: var(--ink);
   font-family: "Patrick Hand", "Marker Felt", "Bradley Hand", "Segoe Print", sans-serif;
   font-size: 18px;
-  line-height: 1.3;
-  background:
-    radial-gradient(circle at 18% 12%, rgba(243, 211, 106, 0.28), transparent 28%),
-    radial-gradient(circle at 86% 8%, rgba(158, 196, 230, 0.28), transparent 26%),
-    linear-gradient(180deg, #fbf6ea 0%, var(--paper) 100%);
+  line-height: var(--rule);
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(90deg, transparent 46px, var(--margin) 46px, var(--margin) 48px, transparent 48px),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0 calc(var(--rule) - 1px),
+      var(--rule-line) calc(var(--rule) - 1px) var(--rule)
+    );
+  background-attachment: local;
 }
 
 .sheet {
   position: relative;
-  padding: 18px 20px 34px;
+  padding: 22px 24px 52px 64px;
+}
+
+.holes {
+  position: absolute;
+  top: 28px;
+  bottom: 28px;
+  left: 16px;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.holes span {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #c4b496;
+  border-radius: 50%;
+  background: #efe6d2;
+  box-shadow: inset 0 1px 2px rgba(43, 36, 24, 0.18);
 }
 
 .doodles {
@@ -67,8 +96,8 @@ section,
 header {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 10px;
+  margin-bottom: 12px;
 }
 
 .mascot {
@@ -106,8 +135,8 @@ h2 {
 
 .tabs {
   display: flex;
-  gap: 10px;
-  margin: 4px 0 12px;
+  gap: 16px;
+  margin: 4px 0 16px;
 }
 
 .tab,
@@ -143,7 +172,7 @@ button {
 
 .hero {
   text-align: center;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
 }
 
 .count {
@@ -170,23 +199,55 @@ button {
 .actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 16px;
+  margin-bottom: 16px;
 }
 
 .actions button,
 #save-filters,
-#allow-form button {
+#allow-form button,
+#refresh-lists,
+#toggle-log {
   width: 100%;
 }
 
+.cadence {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+}
+
+select {
+  font: inherit;
+  color: inherit;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 8px 10px;
+}
+
+#list-subscriptions li {
+  align-items: flex-start;
+}
+
+#list-subscriptions label {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
 .note {
-  margin-top: 10px;
+  margin-top: 12px;
   color: var(--ink-soft);
   font-size: 15px;
 }
 
+.note:empty {
+  display: none;
+}
+
 .card {
-  margin-bottom: 12px;
+  margin-bottom: 18px;
 }
 
 .card p {
@@ -197,8 +258,8 @@ button {
 form {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 14px;
+  margin-bottom: 10px;
 }
 
 .field {
@@ -221,7 +282,12 @@ textarea {
 }
 
 .field:has(textarea) {
-  margin-bottom: 8px;
+  margin-bottom: 14px;
+}
+
+#save-filters,
+#refresh-lists {
+  margin-top: 8px;
 }
 
 ul {
@@ -260,9 +326,9 @@ li button {
 
 .ink-layer {
   position: absolute;
-  inset: -5px;
-  width: calc(100% + 10px);
-  height: calc(100% + 10px);
+  inset: -3px;
+  width: calc(100% + 6px);
+  height: calc(100% + 6px);
   pointer-events: none;
   z-index: -1;
   overflow: visible;

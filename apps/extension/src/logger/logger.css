@@ -1,0 +1,40 @@
+html,
+body {
+  width: auto;
+  max-height: none;
+}
+
+.surface {
+  max-width: 960px;
+  margin: 0 auto;
+  padding-top: 28px;
+}
+
+.surface h1,
+.surface p,
+.surface pre {
+  position: relative;
+  z-index: 1;
+}
+
+.surface form {
+  max-width: 640px;
+}
+
+.surface input {
+  border: 2px solid #2b2418;
+  background: #fff8ea;
+}
+
+pre {
+  white-space: pre-wrap;
+  word-break: break-all;
+  background: #fff8ea;
+  border: 2px solid #2b2418;
+  padding: 12px;
+  min-height: 240px;
+}
+
+button {
+  margin-top: 12px;
+}

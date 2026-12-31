@@ -16,7 +16,8 @@
     "nativeMessaging",
     "scripting",
     "alarms",
-    "activeTab"
+    "activeTab",
+    "webRequest"
   ],
   "host_permissions": [
     "<all_urls>"

@@ -6,6 +6,8 @@
   "type": "module",
   "scripts": {
     "package": "node ./dist/src/package.js",
-    "build": "tsc -p tsconfig.json"
+    "check": "node ./dist/src/package.js --check",
+    "build": "tsc -p tsconfig.json",
+    "test": "node --experimental-strip-types --import ../../tools/register-ts-resolve.mjs --test --test-reporter=spec test/**/*.test.ts"
   }
 }

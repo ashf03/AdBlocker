@@ -4,7 +4,14 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseCatalog } from "./catalog.js";
 import { downloadList } from "./download.js";
-import { CATALOG_PATH, DOWNLOAD_CACHE_DIR, type ListCatalog, type VerifiedList } from "./model.js";
+import { CATALOG_PATH, DOWNLOAD_CACHE_DIR, type ListCatalog, type ListRecord, type VerifiedList } from "./model.js";
+
+export function listEnabledForUpdate(record: ListRecord, enabledIds?: string[]): boolean {
+  if (enabledIds !== undefined) {
+    return enabledIds.includes(record.id);
+  }
+  return record.defaultEnabled;
+}
 import { resolveRepoPath } from "./paths.js";
 import { verifyDownloadedList } from "./verify.js";
 
@@ -15,12 +22,12 @@ export async function loadCatalog(path = CATALOG_PATH): Promise<ListCatalog> {
 export async function downloadAndVerifyCatalog(
   catalog: ListCatalog,
   cacheDir = DOWNLOAD_CACHE_DIR,
-  options: { force?: boolean; now?: number } = {}
+  options: { force?: boolean; now?: number; enabledIds?: string[] } = {}
 ): Promise<VerifiedList[]> {
   const verified: VerifiedList[] = [];
   const resolvedCache = resolveRepoPath(cacheDir);
   for (const record of catalog.lists) {
-    if (!record.defaultEnabled) {
+    if (!listEnabledForUpdate(record, options.enabledIds)) {
       continue;
     }
     const downloaded = await downloadList(record, resolvedCache, options);

@@ -260,4 +260,9 @@ async function run(): Promise<void> {
 }
 
 void run();
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName === "local" && STORAGE_KEY in changes) {
+    void run();
+  }
+});
 })();

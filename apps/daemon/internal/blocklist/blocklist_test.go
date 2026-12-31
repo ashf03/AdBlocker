@@ -21,6 +21,9 @@ func TestBlockedHonorsAllowlistPauseAndExceptions(t *testing.T) {
 	if list.Blocked("ads.example", false, map[string]struct{}{"ads.example": {}}) {
 		t.Fatal("expected allowlisted host to resolve")
 	}
+	if list.Blocked("cdn.tracker.example", false, map[string]struct{}{"tracker.example": {}}) {
+		t.Fatal("expected an allowlisted parent host to cover its subdomains")
+	}
 	if !list.Blocked("cdn.tracker.example", false, nil) {
 		t.Fatal("expected wildcard tracker host to be blocked")
 	}

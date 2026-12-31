@@ -68,7 +68,11 @@ func main() {
 	}
 
 	state := runtime.NewState()
-	server := controlserver.New(cfg.ControlSocket, state, list, hostPath, cfg.DNSReady)
+	policyPath := filepath.Join(cfg.DataDir, "policy.json")
+	if err := state.LoadPolicy(policyPath); err != nil {
+		log.Fatalf("load policy: %v", err)
+	}
+	server := controlserver.New(cfg.ControlSocket, state, list, hostPath, policyPath, cfg.DNSReady)
 	log.Printf("adblockd control socket listening on %s", cfg.ControlSocket)
 	if err := server.ListenAndServe(); err != nil {
 		log.Fatalf("control server: %v", err)

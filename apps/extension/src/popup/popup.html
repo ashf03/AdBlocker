@@ -7,6 +7,11 @@
   </head>
   <body data-mood="active">
     <main class="sheet">
+      <div class="holes" aria-hidden="true">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
       <svg id="doodles" class="doodles" aria-hidden="true"></svg>
       <header>
         <svg id="mascot" class="mascot" viewBox="0 0 120 120" role="img" aria-label="Cartoon cat"></svg>
@@ -30,6 +35,11 @@
           <button id="pause" class="ink" type="button">Pause on this site</button>
           <button id="toggle" class="ink" type="button">Turn protection off</button>
         </div>
+        <div class="actions">
+          <button id="pick-element" class="ink" type="button">Pick an element to hide</button>
+          <button id="open-logger" class="ink" type="button">Open request log</button>
+        </div>
+        <p id="picker-status" class="note"></p>
         <p id="native" class="note">Checking the local network service</p>
         <p id="report" class="note">Loading compiled list report</p>
       </section>
@@ -53,10 +63,33 @@
           </div>
           <button id="save-filters" class="ink" type="button">Save custom filters</button>
         </article>
+        <article class="card ink" data-ink="subscriptions">
+          <h2>List subscriptions</h2>
+          <p>Checked lists are requested on the next local compile. Packaged rules stay in force until that compile finishes.</p>
+          <ul id="list-subscriptions"></ul>
+          <label class="cadence">
+            Update cadence
+            <div class="field ink" data-ink="update-cadence">
+              <select id="update-cadence">
+                <option value="6">Every 6 hours</option>
+                <option value="12">Every 12 hours</option>
+                <option value="24">Every 24 hours</option>
+                <option value="48">Every 48 hours</option>
+              </select>
+            </div>
+          </label>
+          <button id="refresh-lists" class="ink" type="button">Refresh lists now</button>
+          <p id="refresh-status" class="note"></p>
+        </article>
         <article class="card ink" data-ink="lists">
           <h2>Compiled lists</h2>
           <p id="compile-report">Loading compiled list report</p>
           <ul id="list-attribution"></ul>
+        </article>
+        <article class="card ink" data-ink="logger">
+          <h2>Request log</h2>
+          <p>The log stays on this machine and records nothing until you turn it on.</p>
+          <button id="toggle-log" class="ink" type="button">Turn request logging on</button>
         </article>
         <article class="card ink" data-ink="native">
           <h2>Local network service</h2>

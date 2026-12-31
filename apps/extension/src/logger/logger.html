@@ -3,9 +3,16 @@
   <head>
     <meta charset="utf-8" />
     <title>Adblock request log</title>
+    <link rel="stylesheet" href="../popup/popup.css" />
+    <link rel="stylesheet" href="logger.css" />
   </head>
   <body>
-    <main>
+    <main class="sheet surface">
+      <div class="holes" aria-hidden="true">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
       <h1>Request log</h1>
       <p>This log stays on the machine and is empty until request recording is enabled from settings.</p>
       <pre id="log"></pre>

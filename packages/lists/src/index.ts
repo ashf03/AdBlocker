@@ -12,6 +12,6 @@ export { parseCatalog } from "./catalog.js";
 export { downloadList } from "./download.js";
 export { sha256Hex, verifyDownloadedList } from "./verify.js";
 export { parseListHeader, looksLikeFilterList } from "./metadata.js";
-export { loadCatalog, downloadAndVerifyCatalog, readVerifiedCache } from "./update.js";
+export { loadCatalog, downloadAndVerifyCatalog, readVerifiedCache, listEnabledForUpdate } from "./update.js";
 export { renderAttribution } from "./attribution.js";
 export { findRepoRoot, resolveRepoPath } from "./paths.js";

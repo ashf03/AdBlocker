@@ -4,6 +4,7 @@ import { access, readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { packageExtension } from "./extension.js";
 
 function findRepoRoot(start = dirname(fileURLToPath(import.meta.url))): string {
   let dir = start;
@@ -33,6 +34,8 @@ const requiredPaths = [
   "packaging/macos/install/uninstall.sh",
   "packaging/macos/install/update.sh",
   "packaging/chromium/native-messaging/com.adblock.host.json",
+  "packaging/chromium/refresh-lists.sh",
+  "packaging/chromium/install-dev-host.sh",
   "packaging/release/artifacts.json"
 ];
 
@@ -45,7 +48,15 @@ async function main(): Promise<void> {
   if (!artifacts.sourceArchive || !artifacts.daemonBinary || !artifacts.nativeHostBinary || !artifacts.extensionPackage || !artifacts.checksums) {
     throw new Error("release artifact names are incomplete");
   }
-  process.stdout.write("release inputs are present and the artifact map is complete\n");
+  if (process.argv.includes("--check")) {
+    process.stdout.write("release inputs are present and the artifact map is complete\n");
+    return;
+  }
+  const packaged = await packageExtension(root);
+  process.stdout.write(`unpacked extension is ready at ${packaged.unpackedDir}\n`);
+  process.stdout.write(`store package is ready at ${packaged.storeZip}\n`);
+  process.stdout.write(`signed package is ready at ${packaged.signedCrx}\n`);
+  process.stdout.write(`development extension id is ${packaged.extensionId}\n`);
 }
 
 void main().catch((error: unknown) => {

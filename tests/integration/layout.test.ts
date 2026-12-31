@@ -21,12 +21,15 @@ const lockedPaths = [
   "apps/daemon/internal/blocklist/blocklist.go",
   "tools/package-release/src/package.ts",
   "packaging/macos/launchd/com.adblock.daemon.plist",
-  "packaging/chromium/native-messaging/com.adblock.host.json"
+  "packaging/chromium/native-messaging/com.adblock.host.json",
+  "packaging/chromium/refresh-lists.sh",
+  "packaging/chromium/install-dev-host.sh",
+  "tools/package-release/src/extension.ts"
 ];
 
 test("the production layout keeps every locked component on disk", async () => {
   for (const path of lockedPaths) {
     await access(path);
   }
-  assert.equal(lockedPaths.length, 17);
+  assert.equal(lockedPaths.length, 20);
 });

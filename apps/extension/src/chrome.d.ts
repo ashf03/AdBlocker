@@ -8,14 +8,14 @@ declare namespace chrome {
       addListener(
         callback: (
           message: unknown,
-          sender: unknown,
+          sender: { tab?: { url?: string } },
           sendResponse: (response?: unknown) => void
         ) => boolean | void
       ): void;
     };
     function sendMessage(message: unknown): Promise<unknown>;
-    function sendNativeMessage(application: string, message: unknown): Promise<unknown>;
     function getURL(path: string): string;
+    function sendNativeMessage(application: string, message: unknown): Promise<unknown>;
   }
 
   namespace storage {
@@ -33,6 +33,7 @@ declare namespace chrome {
       active?: boolean;
       currentWindow?: boolean;
     }): Promise<Array<{ id?: number; url?: string }>>;
+    function create(createProperties: { url: string }): Promise<{ id?: number }>;
   }
 
   namespace action {
@@ -42,8 +43,24 @@ declare namespace chrome {
 
   namespace alarms {
     function create(name: string, alarmInfo: { periodInMinutes?: number; delayInMinutes?: number }): void;
+    function clear(name: string): Promise<boolean>;
     const onAlarm: {
       addListener(callback: (alarm: { name: string }) => void): void;
+    };
+  }
+
+  namespace webRequest {
+    const onBeforeRequest: {
+      addListener(
+        callback: (details: { url: string; type: string; tabId: number }) => void,
+        filter: { urls: string[] }
+      ): void;
+    };
+    const onErrorOccurred: {
+      addListener(
+        callback: (details: { url: string; type: string; tabId: number; error: string }) => void,
+        filter: { urls: string[] }
+      ): void;
     };
   }
 
@@ -61,6 +78,7 @@ declare namespace chrome {
     function registerContentScripts(scripts: RegisteredContentScript[]): Promise<void>;
     function unregisterContentScripts(filter?: { ids?: string[] }): Promise<void>;
     function getRegisteredContentScripts(filter?: { ids?: string[] }): Promise<RegisteredContentScript[]>;
+    function executeScript(injection: { target: { tabId: number }; files: string[] }): Promise<unknown>;
   }
 
   namespace declarativeNetRequest {

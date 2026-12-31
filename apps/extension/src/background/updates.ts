@@ -1,26 +1,33 @@
 // Copyright 2026 ash manvi. Licensed under the Apache License, Version 2.0.
 
-import { CONTROL_API_VERSION, NATIVE_HOST_NAME } from "../shared/native.js";
+import { NATIVE_COMMANDS } from "../shared/native.js";
+import type { UpdateCadenceHours } from "../shared/state.js";
+import { sendNativeCommand } from "./native.js";
 
 export const LIST_UPDATE_ALARM = "adblock.listUpdate";
-const LIST_UPDATE_PERIOD_MINUTES = 12 * 60;
 
-export function scheduleListUpdates(): void {
+export function scheduleListUpdates(cadenceHours: UpdateCadenceHours): void {
+  const periodInMinutes = cadenceHours * 60;
   chrome.alarms.create(LIST_UPDATE_ALARM, {
-    delayInMinutes: LIST_UPDATE_PERIOD_MINUTES,
-    periodInMinutes: LIST_UPDATE_PERIOD_MINUTES
+    delayInMinutes: periodInMinutes,
+    periodInMinutes
   });
 }
 
-export async function refreshListsFromNativeHost(): Promise<boolean> {
-  try {
-    const response = await chrome.runtime.sendNativeMessage(NATIVE_HOST_NAME, {
-      version: CONTROL_API_VERSION,
-      id: "refreshLists",
-      command: "refreshLists"
-    });
-    return Boolean(response && typeof response === "object" && "ok" in response && response.ok === true);
-  } catch {
-    return false;
+export async function refreshListsFromNativeHost(payload?: {
+  enabledListIds: string[];
+  updateCadenceHours: number;
+}): Promise<{ ok: boolean; generatedAt?: string; reloaded: boolean }> {
+  const response = await sendNativeCommand(
+    NATIVE_COMMANDS.refreshLists,
+    payload ?? {},
+    "refreshLists"
+  );
+  if (!response.ok) {
+    return { ok: false, reloaded: false };
   }
+  const generatedAt = typeof response.payload?.generatedAt === "string" ? response.payload.generatedAt : undefined;
+  return generatedAt === undefined
+    ? { ok: true, reloaded: response.payload?.reloaded === true }
+    : { ok: true, generatedAt, reloaded: response.payload?.reloaded === true };
 }

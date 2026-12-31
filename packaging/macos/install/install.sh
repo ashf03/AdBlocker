@@ -34,6 +34,7 @@ fi
 mkdir -p "${PREFIX}" "${DATA_DIR}" "${LOG_DIR}" "${RUN_DIR}"
 install -m 755 "${ROOT}/bin/adblockd" "${PREFIX}/adblockd"
 install -m 755 "${ROOT}/bin/adblock-nmh" "${PREFIX}/adblock-nmh"
+install -m 755 "${ROOT}/packaging/chromium/refresh-lists.sh" "${PREFIX}/refresh-lists"
 install -m 755 "${ROOT}/packaging/macos/install/dns.sh" "${PREFIX}/dns.sh"
 install -m 755 "${ROOT}/packaging/macos/install/dns-watchdog.sh" "${PREFIX}/dns-watchdog.sh"
 install -m 644 "${ROOT}/packaging/macos/config.json" "${DATA_DIR}/config.json"
@@ -42,9 +43,21 @@ if [ -f "${ROOT}/var/daemon/hostnames.json" ]; then
 fi
 install -m 644 "${ROOT}/packaging/macos/launchd/com.adblock.daemon.plist" /Library/LaunchDaemons/com.adblock.daemon.plist
 install -m 644 "${ROOT}/packaging/macos/launchd/com.adblock.dns-watchdog.plist" /Library/LaunchDaemons/com.adblock.dns-watchdog.plist
-install -m 644 "${ROOT}/packaging/chromium/native-messaging/com.adblock.host.json" /Library/Google/Chrome/NativeMessagingHosts/com.adblock.host.json
-mkdir -p "/Library/Application Support/Chromium/NativeMessagingHosts"
-install -m 644 "${ROOT}/packaging/chromium/native-messaging/com.adblock.host.json" "/Library/Application Support/Chromium/NativeMessagingHosts/com.adblock.host.json"
+if [ -f "${ROOT}/var/package/allowed-origins.txt" ]; then
+  install -m 644 "${ROOT}/var/package/allowed-origins.txt" "${DATA_DIR}/allowed-origins.txt"
+fi
+python3 - <<PY
+import json, pathlib
+template = json.loads(pathlib.Path("${ROOT}/packaging/chromium/native-messaging/com.adblock.host.json").read_text())
+origins_path = pathlib.Path("${DATA_DIR}/allowed-origins.txt")
+if origins_path.exists():
+    template["allowed_origins"] = [line.strip() for line in origins_path.read_text().splitlines() if line.strip() and not line.startswith("#")]
+path = json.dumps(template, indent=2) + "\n"
+pathlib.Path("/Library/Google/Chrome/NativeMessagingHosts").mkdir(parents=True, exist_ok=True)
+pathlib.Path("/Library/Google/Chrome/NativeMessagingHosts/com.adblock.host.json").write_text(path)
+pathlib.Path("/Library/Application Support/Chromium/NativeMessagingHosts").mkdir(parents=True, exist_ok=True)
+pathlib.Path("/Library/Application Support/Chromium/NativeMessagingHosts/com.adblock.host.json").write_text(path)
+PY
 
 launchctl bootout system/com.adblock.daemon >/dev/null 2>&1 || true
 launchctl bootstrap system /Library/LaunchDaemons/com.adblock.daemon.plist

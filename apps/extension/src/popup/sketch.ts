@@ -115,13 +115,13 @@ function paintFrame(element: HTMLElement): void {
     layer.setAttribute("aria-hidden", "true");
     element.prepend(layer);
   }
-  layer.setAttribute("viewBox", `0 0 ${width + 10} ${height + 10}`);
+  layer.setAttribute("viewBox", `0 0 ${width + 6} ${height + 6}`);
   clear(layer);
   const drawing = api.svg(layer);
   const key = element.id || element.dataset.ink || element.tagName;
   append(
     layer,
-    drawing.rectangle(4, 4, width + 2, height + 2, {
+    drawing.rectangle(3, 3, width, height, {
       stroke: INK,
       strokeWidth: 1.7,
       fill: frameFill(element),
@@ -140,7 +140,7 @@ function paintDoodles(): void {
     return;
   }
   const sheet = svg.parentElement;
-  const width = Math.max(sheet?.clientWidth ?? 384, 320);
+  const width = Math.max(sheet?.clientWidth ?? 400, 320);
   const height = Math.max(sheet?.scrollHeight ?? 520, 420);
   svg.style.width = `${width}px`;
   svg.style.height = `${height}px`;
@@ -158,7 +158,7 @@ function paintDoodles(): void {
     })
   );
   append(svg, drawing.circle(24, height - 20, 14, { stroke: ORANGE, strokeWidth: 1.6, roughness: 1.2, seed: 21 }));
-  append(svg, drawing.circle(width - 38, 42, 14, { stroke: SKY, strokeWidth: 1.6, roughness: 1.2, seed: 22 }));
+  append(svg, drawing.circle(width - 26, 28, 12, { stroke: SKY, strokeWidth: 1.6, roughness: 1.2, seed: 22 }));
   append(
     svg,
     drawing.path(`M${width - 46} ${height - 18} q 8 -12 16 -2 q 7 10 16 -2`, {
@@ -168,8 +168,8 @@ function paintDoodles(): void {
       seed: 23
     })
   );
-  append(svg, drawing.line(28, 28, 48, 18, { stroke: SUN, strokeWidth: 2, seed: 24 }));
-  append(svg, drawing.line(28, 28, 42, 40, { stroke: SUN, strokeWidth: 2, seed: 25 }));
+  append(svg, drawing.line(width - 78, 22, width - 66, 14, { stroke: SUN, strokeWidth: 2, seed: 24 }));
+  append(svg, drawing.line(width - 78, 22, width - 68, 32, { stroke: SUN, strokeWidth: 2, seed: 25 }));
 }
 
 function paintMascot(): void {

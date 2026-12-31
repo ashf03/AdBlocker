@@ -4,6 +4,7 @@ import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { compileFilterTexts, type ListMetadata } from "@adblock/engine";
 import {
   ACTIVE_ARTIFACT_DIR,
+  CATALOG_PATH,
   CUSTOM_FILTERS_PATH,
   downloadAndVerifyCatalog,
   loadCatalog,
@@ -89,6 +90,7 @@ async function publishExtensionArtifacts(): Promise<void> {
   await writeFile(`${artifactDir}/scriptlet-main.js`, scriptletMain, "utf8");
   await writeFile(`${artifactDir}/report.json`, report, "utf8");
   await writeFile(`${artifactDir}/ATTRIBUTION.txt`, attribution, "utf8");
+  await writeFile(`${artifactDir}/catalog.json`, await readFile(resolveRepoPath(CATALOG_PATH)));
   await writeRedirectResources();
   await publishExtensionManifest(manifest.staticRulesets);
 }
@@ -100,9 +102,25 @@ async function publishDaemonArtifacts(): Promise<void> {
   await writeFile(`${daemonDir}/hostnames.json`, hostnames, "utf8");
 }
 
+async function readEnabledListIds(): Promise<string[] | undefined> {
+  const raw = await readOptional("var/subscriptions.json");
+  if (raw.trim() === "") {
+    return undefined;
+  }
+  const parsed = JSON.parse(raw) as { enabledListIds?: unknown };
+  if (!Array.isArray(parsed.enabledListIds)) {
+    return undefined;
+  }
+  return parsed.enabledListIds.filter((id): id is string => typeof id === "string" && id !== "");
+}
+
 async function main(): Promise<void> {
   const catalog = await loadCatalog();
-  const verified = await downloadAndVerifyCatalog(catalog, "var/lists", { force: process.env.FORCE_LIST_UPDATE === "1" });
+  const enabledIds = await readEnabledListIds();
+  const verified = await downloadAndVerifyCatalog(catalog, "var/lists", {
+    force: process.env.FORCE_LIST_UPDATE === "1",
+    ...(enabledIds === undefined ? {} : { enabledIds })
+  });
   const customFilters = await readOptional(CUSTOM_FILTERS_PATH);
   const texts = [...verified.map((entry) => entry.text), customFilters].filter((text) => text.trim() !== "");
   const bundle = compileFilterTexts(texts);

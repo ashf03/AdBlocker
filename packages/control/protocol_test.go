@@ -19,3 +19,13 @@ func TestDecodeRequestRejectsUnknownCommand(t *testing.T) {
 		t.Fatal("expected unknown commands to be rejected")
 	}
 }
+
+func TestDecodeRequestAcceptsRefreshLists(t *testing.T) {
+	req, err := DecodeRequest([]byte(`{"version":1,"id":"refreshLists","command":"refresh_lists","payload":{"enabledListIds":["easylist"]}}`))
+	if err != nil {
+		t.Fatalf("expected refresh_lists to be accepted, got %v", err)
+	}
+	if req.Command != CommandRefreshList {
+		t.Fatalf("expected refresh_lists, got %s", req.Command)
+	}
+}

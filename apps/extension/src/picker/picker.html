@@ -3,9 +3,16 @@
   <head>
     <meta charset="utf-8" />
     <title>Adblock element picker</title>
+    <link rel="stylesheet" href="../popup/popup.css" />
+    <link rel="stylesheet" href="../logger/logger.css" />
   </head>
   <body>
-    <main>
+    <main class="sheet surface">
+      <div class="holes" aria-hidden="true">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
       <h1>Element picker</h1>
       <p>Enter a cosmetic selector for the current site. The selector is stored locally and applied on later visits.</p>
       <form id="picker-form">

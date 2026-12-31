@@ -8,6 +8,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"time"
 
 	"adblock/apps/daemon/internal/blocklist"
 	"adblock/apps/daemon/internal/runtime"
@@ -15,15 +16,16 @@ import (
 )
 
 type Server struct {
-	socket    string
-	state     *runtime.State
-	blocklist *blocklist.List
-	hostPath  string
-	dnsReady  bool
+	socket     string
+	state      *runtime.State
+	blocklist  *blocklist.List
+	hostPath   string
+	policyPath string
+	dnsReady   bool
 }
 
-func New(socket string, state *runtime.State, list *blocklist.List, hostPath string, dnsReady bool) *Server {
-	return &Server{socket: socket, state: state, blocklist: list, hostPath: hostPath, dnsReady: dnsReady}
+func New(socket string, state *runtime.State, list *blocklist.List, hostPath string, policyPath string, dnsReady bool) *Server {
+	return &Server{socket: socket, state: state, blocklist: list, hostPath: hostPath, policyPath: policyPath, dnsReady: dnsReady}
 }
 
 func (s *Server) ListenAndServe() error {
@@ -50,6 +52,7 @@ func (s *Server) ListenAndServe() error {
 
 func (s *Server) serveConn(conn net.Conn) {
 	defer conn.Close()
+	_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
 	decoder := json.NewDecoder(conn)
 	encoder := json.NewEncoder(conn)
 	for {
@@ -63,6 +66,7 @@ func (s *Server) serveConn(conn net.Conn) {
 			continue
 		}
 		_ = encoder.Encode(s.handle(req))
+		_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
 	}
 }
 
@@ -72,16 +76,25 @@ func (s *Server) handle(req control.Request) control.Response {
 	case control.CommandHealth:
 		return control.Response{ID: req.ID, OK: true, Payload: map[string]any{"paused": paused, "allowlist": allowlist, "dnsReady": s.dnsReady}}
 	case control.CommandStats:
-		return control.Response{ID: req.ID, OK: true, Payload: map[string]any{"blocked": blocked, "allowed": allowed, "paused": paused, "allowlist": allowlist}}
+		return control.Response{ID: req.ID, OK: true, Payload: map[string]any{"blocked": blocked, "allowed": allowed, "paused": paused, "allowlist": allowlist, "dnsReady": s.dnsReady}}
 	case control.CommandPause:
 		s.state.SetPaused(true)
+		if err := s.persistPolicy(); err != nil {
+			return control.Response{ID: req.ID, OK: false, Error: err.Error()}
+		}
 		return control.Response{ID: req.ID, OK: true, Payload: map[string]any{"paused": true}}
 	case control.CommandResume:
 		s.state.SetPaused(false)
+		if err := s.persistPolicy(); err != nil {
+			return control.Response{ID: req.ID, OK: false, Error: err.Error()}
+		}
 		return control.Response{ID: req.ID, OK: true, Payload: map[string]any{"paused": false}}
 	case control.CommandAllowlist:
 		hosts := stringSlice(req.Payload["hosts"])
 		s.state.SetAllowlist(hosts)
+		if err := s.persistPolicy(); err != nil {
+			return control.Response{ID: req.ID, OK: false, Error: err.Error()}
+		}
 		return control.Response{ID: req.ID, OK: true, Payload: map[string]any{"hosts": hosts}}
 	case control.CommandRefreshList:
 		if err := s.blocklist.Load(s.hostPath); err != nil {
@@ -91,6 +104,13 @@ func (s *Server) handle(req control.Request) control.Response {
 	default:
 		return control.Response{ID: req.ID, OK: false, Error: "unknown command"}
 	}
+}
+
+func (s *Server) persistPolicy() error {
+	if s.policyPath == "" {
+		return nil
+	}
+	return s.state.SavePolicy(s.policyPath)
 }
 
 func stringSlice(value any) []string {

@@ -6,7 +6,9 @@ import {
   blockedCountLabel,
   protectionSummary
 } from "../shared/popup.js";
-import { hostCovered, hostFromUrl, normalizeHost } from "../shared/state.js";
+import { loadPackagedCatalog, resolveEnabledListIds } from "../shared/lists.js";
+import { nativeStatusLabel } from "../shared/native.js";
+import { hostCovered, hostFromUrl, normalizeCadenceHours, normalizeHost } from "../shared/state.js";
 import { readState, writeState } from "../shared/storage.js";
 import { paintPopup, schedulePopupSketch, watchPopupSketch } from "./sketch.js";
 
@@ -101,9 +103,7 @@ async function renderProtection(): Promise<void> {
   blockedNumber.textContent = String(count);
   blockedLabel.textContent = blockedCountLabel(count);
   setMood(summary, state.enabled);
-  nativeLabel.textContent = state.nativeHostAvailable
-    ? "The local network service is reachable"
-    : "The local network service is not reachable, and browser protection still runs on its own";
+  nativeLabel.textContent = nativeStatusLabel(state.nativeHostAvailable, state.dnsReady);
   if (report && typeof report === "object" && report !== null && "acceptedNetwork" in report) {
     const acceptedNetwork = Number((report as { acceptedNetwork: number }).acceptedNetwork);
     const acceptedHostnames = Number((report as { acceptedHostnames?: number }).acceptedHostnames ?? 0);
@@ -134,9 +134,37 @@ async function renderSettings(): Promise<void> {
     list.appendChild(item);
   }
   requireElement<HTMLTextAreaElement>("custom-filters").value = state.customFilters.join("\n");
-  requireElement<HTMLParagraphElement>("native-status").textContent = state.nativeHostAvailable
-    ? "The local network service is reachable"
-    : "The local network service is not reachable, and browser protection still runs on its own";
+  requireElement<HTMLParagraphElement>("native-status").textContent = nativeStatusLabel(
+    state.nativeHostAvailable,
+    state.dnsReady
+  );
+  requireElement<HTMLButtonElement>("toggle-log").textContent = state.requestLogEnabled
+    ? "Turn request logging off"
+    : "Turn request logging on";
+  requireElement<HTMLSelectElement>("update-cadence").value = String(state.updateCadenceHours);
+  const subscriptionList = requireElement<HTMLUListElement>("list-subscriptions");
+  subscriptionList.replaceChildren();
+  try {
+    const catalog = await loadPackagedCatalog();
+    const enabled = new Set(resolveEnabledListIds(catalog, state.enabledListIds));
+    for (const list of catalog.lists) {
+      const item = document.createElement("li");
+      const label = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = enabled.has(list.id);
+      box.addEventListener("change", () => {
+        void toggleSubscription(list.id, box.checked);
+      });
+      label.append(box, document.createTextNode(`${list.title} (${list.category})`));
+      item.appendChild(label);
+      subscriptionList.appendChild(item);
+    }
+  } catch {
+    const item = document.createElement("li");
+    item.textContent = "The packaged list catalog is not available yet";
+    subscriptionList.appendChild(item);
+  }
   const stored = await chrome.storage.local.get("adblock.compileReport");
   const report = stored["adblock.compileReport"];
   if (report && typeof report === "object" && report !== null && "acceptedNetwork" in report) {
@@ -180,14 +208,20 @@ function renderPreview(): void {
   requireElement<HTMLParagraphElement>("status").textContent = "Protection is active for this page";
   requireElement<HTMLParagraphElement>("blocked-number").textContent = "12";
   requireElement<HTMLParagraphElement>("blocked").textContent = blockedCountLabel(12);
-  requireElement<HTMLParagraphElement>("native").textContent =
-    "The local network service is not reachable, and browser protection still runs on its own";
+  requireElement<HTMLParagraphElement>("native").textContent = nativeStatusLabel(false, false);
   requireElement<HTMLParagraphElement>("report").textContent = "328000 network rules and 108024 DNS hostnames are active";
   requireElement<HTMLParagraphElement>("compile-report").textContent =
     "328000 network rules are packaged, and 192405 lines were rejected during compilation";
-  requireElement<HTMLParagraphElement>("native-status").textContent =
-    "The local network service is not reachable, and browser protection still runs on its own";
+  requireElement<HTMLParagraphElement>("native-status").textContent = nativeStatusLabel(false, false);
   document.body.dataset.mood = "active";
+  requireElement<HTMLSelectElement>("update-cadence").value = "12";
+  const subscriptionList = requireElement<HTMLUListElement>("list-subscriptions");
+  subscriptionList.replaceChildren();
+  for (const title of ["EasyList (advertising)", "EasyPrivacy (privacy)", "IndianList (regional)"]) {
+    const item = document.createElement("li");
+    item.textContent = title;
+    subscriptionList.appendChild(item);
+  }
   paintPopup();
 }
 
@@ -232,6 +266,65 @@ async function removeAllowed(host: string): Promise<void> {
   await render();
 }
 
+async function toggleSubscription(id: string, enabled: boolean): Promise<void> {
+  const state = await readState();
+  const catalog = await loadPackagedCatalog();
+  const current = new Set(resolveEnabledListIds(catalog, state.enabledListIds));
+  if (enabled) {
+    current.add(id);
+  } else {
+    current.delete(id);
+  }
+  await writeState({ ...state, enabledListIds: catalog.lists.map((list) => list.id).filter((listId) => current.has(listId)) });
+  await render();
+}
+
+async function saveCadence(): Promise<void> {
+  const state = await readState();
+  const updateCadenceHours = normalizeCadenceHours(Number(requireElement<HTMLSelectElement>("update-cadence").value));
+  await writeState({ ...state, updateCadenceHours });
+  await chrome.runtime.sendMessage({ type: "adblock.refreshLists" });
+  await render();
+}
+
+async function refreshLists(): Promise<void> {
+  const status = requireElement<HTMLParagraphElement>("refresh-status");
+  status.textContent = "Asking the local network service to refresh subscriptions";
+  const response = (await chrome.runtime.sendMessage({ type: "adblock.refreshLists" })) as
+    | { ok?: boolean; generatedAt?: string }
+    | undefined;
+  const stored = await chrome.storage.local.get("adblock.needsExtensionReload");
+  if (response?.ok && stored["adblock.needsExtensionReload"] === true) {
+    status.textContent =
+      "The local network service refreshed the compiled lists. Reload the unpacked extension so the browser ruleset matches DNS.";
+    return;
+  }
+  status.textContent = response?.ok
+    ? "The local network service accepted the refresh request, and DNS now uses the updated hostname set"
+    : "The packaged lists stay in force because the local network service is not reachable";
+}
+
+async function startPicker(): Promise<void> {
+  const status = requireElement<HTMLParagraphElement>("picker-status");
+  const response = (await chrome.runtime.sendMessage({ type: "adblock.startPicker" })) as
+    | { ok?: boolean; error?: string }
+    | undefined;
+  status.textContent = response?.ok
+    ? "Click an element on the page to hide it, or press Escape to cancel"
+    : (response?.error ?? "The element picker could not start on this page");
+}
+
+async function openLogger(): Promise<void> {
+  await chrome.tabs.create({ url: chrome.runtime.getURL("src/logger/logger.html") });
+}
+
+async function toggleRequestLog(): Promise<void> {
+  const state = await readState();
+  await writeState({ ...state, requestLogEnabled: !state.requestLogEnabled });
+  await chrome.runtime.sendMessage({ type: "adblock.applyPolicy" });
+  await render();
+}
+
 async function saveFilters(): Promise<void> {
   const state = await readState();
   const customFilters = requireElement<HTMLTextAreaElement>("custom-filters")
@@ -272,6 +365,31 @@ requireElement<HTMLFormElement>("allow-form").addEventListener("submit", (event)
 requireElement<HTMLButtonElement>("save-filters").addEventListener("click", () => {
   if (extensionReady()) {
     void saveFilters();
+  }
+});
+requireElement<HTMLButtonElement>("pick-element").addEventListener("click", () => {
+  if (extensionReady()) {
+    void startPicker();
+  }
+});
+requireElement<HTMLButtonElement>("open-logger").addEventListener("click", () => {
+  if (extensionReady()) {
+    void openLogger();
+  }
+});
+requireElement<HTMLButtonElement>("toggle-log").addEventListener("click", () => {
+  if (extensionReady()) {
+    void toggleRequestLog();
+  }
+});
+requireElement<HTMLButtonElement>("refresh-lists").addEventListener("click", () => {
+  if (extensionReady()) {
+    void refreshLists();
+  }
+});
+requireElement<HTMLSelectElement>("update-cadence").addEventListener("change", () => {
+  if (extensionReady()) {
+    void saveCadence();
   }
 });
 

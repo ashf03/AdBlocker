@@ -12,7 +12,10 @@ import {
   blockedCountLabel,
   protectionSummary
 } from "../src/shared/popup.ts";
-import { DEFAULT_STATE, isPaused } from "../src/shared/state.ts";
+import { appendRequestLog, formatRequestLog, markRequestBlocked } from "../src/shared/logger.ts";
+import { defaultEnabledListIds, resolveEnabledListIds } from "../src/shared/lists.ts";
+import { cosmeticFilterFor, isSafeSelector } from "../src/shared/picker.ts";
+import { DEFAULT_STATE, isPaused, normalizeCadenceHours } from "../src/shared/state.ts";
 import { compileUserNetworkFilters, USER_RULE_ID_BASE } from "../src/shared/user-filters.ts";
 
 test("the extension manifest keeps only the permissions required for filtering, storage, native messaging, injection, and list updates", async () => {
@@ -31,7 +34,8 @@ test("the extension manifest keeps only the permissions required for filtering, 
     "nativeMessaging",
     "scripting",
     "alarms",
-    "activeTab"
+    "activeTab",
+    "webRequest"
   ]);
   assert.deepEqual(manifest.host_permissions, ["<all_urls>"]);
   assert.equal(manifest.content_scripts, undefined);
@@ -60,8 +64,14 @@ test("the popup document shows protection state, the current tab blocked count, 
   assert.equal(html.includes('id="panel-settings"'), true);
   assert.equal(html.includes('id="allow-form"'), true);
   assert.equal(html.includes('id="custom-filters"'), true);
+  assert.equal(html.includes('id="list-subscriptions"'), true);
+  assert.equal(html.includes('id="update-cadence"'), true);
+  assert.equal(html.includes('id="pick-element"'), true);
+  assert.equal(html.includes('id="open-logger"'), true);
+  assert.equal(html.includes('id="toggle-log"'), true);
   assert.equal(html.includes('src="lib/rough.js"'), true);
   assert.equal(html.includes('id="mascot"'), true);
+  assert.equal(html.includes('class="holes"'), true);
   await readFile(new URL("../src/popup/lib/rough.js", import.meta.url));
   await readFile(new URL("../src/popup/lib/ROUGHJS-LICENSE.txt", import.meta.url));
   await readFile(new URL("../src/popup/fonts/PatrickHand-Regular.ttf", import.meta.url));
@@ -172,6 +182,58 @@ test("the cosmetic content script stays a classic script without module syntax",
   const built = await readFile(new URL("../dist/content/cosmetics.js", import.meta.url), "utf8");
   assert.equal(/\b(import|export)\b/.test(built), false);
   assert.equal(built.includes("sourceMappingURL"), false);
+  const picker = await readFile(new URL("../src/content/picker.ts", import.meta.url), "utf8");
+  assert.equal(/^\s*(import|export)\b/m.test(picker), false);
+  const builtPicker = await readFile(new URL("../dist/content/picker.js", import.meta.url), "utf8");
+  assert.equal(/\b(import|export)\b/.test(builtPicker), false);
+});
+
+test("list subscriptions fall back to catalog defaults and keep only known identifiers", () => {
+  const catalog = {
+    lists: [
+      {
+        id: "easylist",
+        title: "EasyList",
+        category: "advertising",
+        license: "GPL",
+        attribution: "EasyList",
+        defaultEnabled: true,
+        updateHours: 24
+      },
+      {
+        id: "indianlist",
+        title: "IndianList",
+        category: "regional",
+        license: "GPL",
+        attribution: "IndianList",
+        defaultEnabled: false,
+        updateHours: 24
+      }
+    ]
+  };
+  assert.deepEqual(defaultEnabledListIds(catalog), ["easylist"]);
+  assert.deepEqual(resolveEnabledListIds(catalog, []), ["easylist"]);
+  assert.deepEqual(resolveEnabledListIds(catalog, ["indianlist", "missing"]), ["indianlist"]);
+  assert.equal(normalizeCadenceHours(24), 24);
+  assert.equal(normalizeCadenceHours(3), 12);
+});
+
+test("picked cosmetic filters stay host scoped and reject unsafe selectors", () => {
+  assert.equal(isSafeSelector(".ad-banner"), true);
+  assert.equal(isSafeSelector("div##.ad"), false);
+  assert.equal(cosmeticFilterFor("News.Example.", ".ad-banner"), "news.example##.ad-banner");
+  assert.equal(cosmeticFilterFor("example.com", "div{display:none}"), null);
+});
+
+test("the request log stays bounded, can mark blocked requests, and formats newest entries first", () => {
+  const first = { time: 1, tabId: 7, url: "https://ads.example/a.js", type: "script", blocked: false };
+  const second = { time: 2, tabId: 7, url: "https://cdn.example/app.js", type: "script", blocked: false };
+  const appended = appendRequestLog([first], second, 1);
+  assert.deepEqual(appended, [second]);
+  const blocked = markRequestBlocked([first, second], first.url, 7);
+  assert.equal(blocked[0]?.blocked, true);
+  assert.match(formatRequestLog(blocked), /blocked/);
+  assert.equal(formatRequestLog([]), "No requests have been recorded");
 });
 
 test("paused sites are excluded from cosmetic and scriptlet injection", () => {
