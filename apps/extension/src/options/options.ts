@@ -31,6 +31,18 @@ async function render(): Promise<void> {
   requireElement<HTMLParagraphElement>("native-status").textContent = state.nativeHostAvailable
     ? "The local network service is reachable"
     : "The local network service is not reachable, and browser protection still runs on its own";
+  const stored = await chrome.storage.local.get("adblock.compileReport");
+  const report = stored["adblock.compileReport"];
+  if (report && typeof report === "object" && report !== null && "acceptedNetwork" in report) {
+    const acceptedNetwork = Number((report as { acceptedNetwork: number }).acceptedNetwork);
+    const rejected = Array.isArray((report as { rejected?: unknown[] }).rejected)
+      ? (report as { rejected: unknown[] }).rejected.length
+      : 0;
+    requireElement<HTMLParagraphElement>("compile-report").textContent =
+      `${acceptedNetwork} network rules are packaged, and ${rejected} lines were rejected during compilation`;
+  } else {
+    requireElement<HTMLParagraphElement>("compile-report").textContent = "No compiled list report is available yet";
+  }
 }
 
 async function addAllowed(raw: string): Promise<void> {
@@ -42,12 +54,14 @@ async function addAllowed(raw: string): Promise<void> {
   if (!state.allowedHosts.includes(host)) {
     await writeState({ ...state, allowedHosts: [...state.allowedHosts, host] });
   }
+  await chrome.runtime.sendMessage({ type: "adblock.applyPolicy" });
   await render();
 }
 
 async function removeAllowed(host: string): Promise<void> {
   const state = await readState();
   await writeState({ ...state, allowedHosts: state.allowedHosts.filter((value) => value !== host) });
+  await chrome.runtime.sendMessage({ type: "adblock.applyPolicy" });
   await render();
 }
 
@@ -58,6 +72,7 @@ async function saveFilters(): Promise<void> {
     .map((line) => line.trim())
     .filter((line) => line !== "");
   await writeState({ ...state, customFilters });
+  await chrome.runtime.sendMessage({ type: "adblock.applyPolicy" });
   await render();
 }
 

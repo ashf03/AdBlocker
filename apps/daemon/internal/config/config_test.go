@@ -15,4 +15,10 @@ func TestDefaultConfigUsesLockedPaths(t *testing.T) {
 	if cfg.DataDir != "/Library/Application Support/Adblock" {
 		t.Fatalf("unexpected data directory %s", cfg.DataDir)
 	}
+	if cfg.DropUser != "_adblock" {
+		t.Fatalf("unexpected drop user %s", cfg.DropUser)
+	}
+	if cfg.DNSReady {
+		t.Fatal("expected DNS serving to stay off until the resolver is implemented")
+	}
 }

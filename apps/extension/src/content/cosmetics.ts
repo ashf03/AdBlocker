@@ -30,8 +30,23 @@ async function run(): Promise<void> {
     return;
   }
   const stored = await chrome.storage.local.get("adblock.cosmeticCss");
-  const css = typeof stored["adblock.cosmeticCss"] === "string" ? stored["adblock.cosmeticCss"] : "";
-  applyCss(css);
+  const packaged = typeof stored["adblock.cosmeticCss"] === "string" ? stored["adblock.cosmeticCss"] : "";
+  const customCss = state.customFilters
+    .filter((line) => line.includes("##") && !line.includes("#@#") && !line.includes("#%#"))
+    .map((line) => {
+      const selector = line.slice(line.indexOf("##") + 2).trim();
+      const domainText = line.slice(0, line.indexOf("##")).trim().toLowerCase();
+      if (selector === "") {
+        return "";
+      }
+      if (domainText !== "" && host !== null && domainText !== host && !host.endsWith(`.${domainText}`)) {
+        return "";
+      }
+      return `${selector} { display: none !important; }`;
+    })
+    .filter((line) => line !== "")
+    .join("\n");
+  applyCss(`${packaged}\n${customCss}`);
 }
 
 void run();

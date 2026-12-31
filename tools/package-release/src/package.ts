@@ -9,6 +9,10 @@ const requiredPaths = [
   "apps/daemon/cmd/adblockd/main.go",
   "apps/native-host/cmd/adblock-nmh/main.go",
   "packaging/macos/launchd/com.adblock.daemon.plist",
+  "packaging/macos/launchd/com.adblock.dns-watchdog.plist",
+  "packaging/macos/install/install.sh",
+  "packaging/macos/install/uninstall.sh",
+  "packaging/macos/install/update.sh",
   "packaging/chromium/native-messaging/com.adblock.host.json",
   "packaging/release/artifacts.json"
 ];

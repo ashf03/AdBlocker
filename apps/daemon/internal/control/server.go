@@ -9,17 +9,21 @@ import (
 	"os"
 	"path/filepath"
 
+	"adblock/apps/daemon/internal/blocklist"
 	"adblock/apps/daemon/internal/runtime"
 	"adblock/packages/control"
 )
 
 type Server struct {
-	socket string
-	state  *runtime.State
+	socket    string
+	state     *runtime.State
+	blocklist *blocklist.List
+	hostPath  string
+	dnsReady  bool
 }
 
-func New(socket string, state *runtime.State) *Server {
-	return &Server{socket: socket, state: state}
+func New(socket string, state *runtime.State, list *blocklist.List, hostPath string, dnsReady bool) *Server {
+	return &Server{socket: socket, state: state, blocklist: list, hostPath: hostPath, dnsReady: dnsReady}
 }
 
 func (s *Server) ListenAndServe() error {
@@ -66,7 +70,7 @@ func (s *Server) handle(req control.Request) control.Response {
 	paused, blocked, allowed, allowlist := s.state.Snapshot()
 	switch req.Command {
 	case control.CommandHealth:
-		return control.Response{ID: req.ID, OK: true, Payload: map[string]any{"paused": paused, "allowlist": allowlist}}
+		return control.Response{ID: req.ID, OK: true, Payload: map[string]any{"paused": paused, "allowlist": allowlist, "dnsReady": s.dnsReady}}
 	case control.CommandStats:
 		return control.Response{ID: req.ID, OK: true, Payload: map[string]any{"blocked": blocked, "allowed": allowed, "paused": paused, "allowlist": allowlist}}
 	case control.CommandPause:
@@ -80,7 +84,10 @@ func (s *Server) handle(req control.Request) control.Response {
 		s.state.SetAllowlist(hosts)
 		return control.Response{ID: req.ID, OK: true, Payload: map[string]any{"hosts": hosts}}
 	case control.CommandRefreshList:
-		return control.Response{ID: req.ID, OK: false, Error: "compiled hostname artifacts are not installed yet"}
+		if err := s.blocklist.Load(s.hostPath); err != nil {
+			return control.Response{ID: req.ID, OK: false, Error: err.Error()}
+		}
+		return control.Response{ID: req.ID, OK: true, Payload: map[string]any{"reloaded": true}}
 	default:
 		return control.Response{ID: req.ID, OK: false, Error: "unknown command"}
 	}

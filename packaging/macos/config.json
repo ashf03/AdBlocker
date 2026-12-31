@@ -1,0 +1,8 @@
+{
+  "listenAddr": "127.0.0.1:53",
+  "controlSocket": "/var/run/adblock/adblockd.sock",
+  "dataDir": "/Library/Application Support/Adblock",
+  "upstreamServers": ["1.1.1.1:53", "9.9.9.9:53"],
+  "dropUser": "_adblock",
+  "dnsReady": false
+}

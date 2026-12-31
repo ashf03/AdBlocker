@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "generatedAt": "1970-01-01T00:00:00.000Z",
+  "staticRulesets": [
+    {
+      "id": "core",
+      "enabled": true,
+      "path": "rulesets/core.json"
+    }
+  ],
+  "cosmeticCss": "",
+  "scriptlets": [],
+  "hostnames": [],
+  "report": {
+    "acceptedNetwork": 0,
+    "acceptedCosmetic": 0,
+    "acceptedScriptlets": 0,
+    "acceptedHostnames": 0,
+    "rejected": [],
+    "staticRuleCount": 0,
+    "dynamicRuleCount": 0,
+    "regexRuleCount": 0,
+    "quota": {
+      "staticUsed": 0,
+      "staticLimit": 30000,
+      "dynamicUsed": 0,
+      "dynamicLimit": 28000,
+      "staticRegexUsed": 0,
+      "staticRegexLimit": 1000,
+      "dynamicRegexUsed": 0,
+      "dynamicRegexLimit": 1000,
+      "sessionReserved": 5000,
+      "redirectedToDns": 0
+    }
+  }
+}

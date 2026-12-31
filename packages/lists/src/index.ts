@@ -1,4 +1,14 @@
 // Copyright 2026 ash manvi. Licensed under the Apache License, Version 2.0.
 
-export { CATALOG_PATH, DOWNLOAD_CACHE_DIR } from "./model.js";
-export type { ListRecord, ListCatalog } from "./model.js";
+export {
+  CATALOG_PATH,
+  DOWNLOAD_CACHE_DIR,
+  COMPILED_DIR,
+  ACTIVE_ARTIFACT_DIR,
+  CUSTOM_FILTERS_PATH
+} from "./model.js";
+export type { ListRecord, ListCatalog, DownloadMeta, VerifiedList } from "./model.js";
+export { parseCatalog } from "./catalog.js";
+export { downloadList } from "./download.js";
+export { sha256Hex, verifyDownloadedList } from "./verify.js";
+export { loadCatalog, downloadAndVerifyCatalog, readVerifiedCache } from "./update.js";

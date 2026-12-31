@@ -66,6 +66,19 @@ export type CompiledArtifacts = {
   report: CompileReport;
 };
 
+export type QuotaPressure = {
+  staticUsed: number;
+  staticLimit: number;
+  dynamicUsed: number;
+  dynamicLimit: number;
+  staticRegexUsed: number;
+  staticRegexLimit: number;
+  dynamicRegexUsed: number;
+  dynamicRegexLimit: number;
+  sessionReserved: number;
+  redirectedToDns: number;
+};
+
 export type CompileReport = {
   acceptedNetwork: number;
   acceptedCosmetic: number;
@@ -73,5 +86,7 @@ export type CompileReport = {
   acceptedHostnames: number;
   rejected: Array<{ raw: string; reason: string }>;
   staticRuleCount: number;
+  dynamicRuleCount: number;
   regexRuleCount: number;
+  quota: QuotaPressure;
 };

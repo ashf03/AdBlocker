@@ -8,7 +8,7 @@ This repository is maintained by ash manvi and is licensed under the Apache Lice
 
 ## Project status
 
-The repository currently contains the open source foundation and the locked production layout. Filter compilation, full list subscriptions, and DNS query handling continue from that layout.
+The repository currently contains the open source foundation, the locked production layout, the defined data flow, the Manifest V3 quota design, and the macOS privilege boundary for DNS. Full public list selection and live DNS query serving continue from that base.
 
 ## Layout
 
@@ -17,6 +17,28 @@ The shared TypeScript filter engine lives in `packages/engine`, and it owns the 
 The Chromium extension lives in `apps/extension` and is a Manifest V3 package with a background service worker, cosmetic content script, popup, settings page, element picker, and request log. The local DNS and network service lives in `apps/daemon` as the `adblockd` process, and the Chromium native messaging host lives in `apps/native-host` as `adblock-nmh`. Release packaging lives in `packaging`, including the macOS launch daemon, native messaging manifest, install paths, and artifact names, while `tools/package-release` checks that those inputs are present before a release is assembled.
 
 Tests sit beside the packages they cover, and `tests/integration` checks that the locked component paths remain present.
+
+## Data flow
+
+List updates begin with the catalog in `packages/lists/catalog/default.json`. Each enabled HTTPS subscription is downloaded into `var/lists`, written with size, checksum, and fetch metadata, and then verified before any compiler sees the text. Verification rejects empty payloads, checksum mismatches, truncated files, pinned checksum failures, and HTML error pages, and a failed verification leaves the previously activated artifacts in place.
+
+Verified list text and any custom filters are parsed and compiled by `packages/engine`. Compilation writes a staging bundle, then atomically activates it under `var/compiled/active`. That bundle contains the declarativeNetRequest ruleset, cosmetic CSS, scriptlets, hostname document, and a report of accepted and rejected lines. The same activation copies browser artifacts into `apps/extension/artifacts` and the hostname document into `var/daemon/hostnames.json` for the local service.
+
+The extension loads the packaged artifacts at startup, publishes the cosmetic CSS and compile report into local storage, and enforces network rules through the `core` static ruleset. Custom filters saved in the user interface take effect immediately as dynamic network rules and extra cosmetic selectors, and the next catalog compilation also consumes the toolchain custom filter file. Pause, global disable, and allowlisted sites become high priority session rules, and the content script skips cosmetic hiding on those same hosts. The popup and settings pages read that shared state, write allowlist and custom filter changes, and ask the background worker to reapply policy.
+
+When the native host is reachable, the background worker forwards the combined pause and allowlist to `adblockd`. The daemon reloads `hostnames.json` on refresh, refuses to block allowlisted or paused names, and uses the same hostname document that compilation produced. The user interface stays fully usable when the native service is absent, and it reports that the browser layer is still enforcing on its own.
+
+## Manifest V3 quotas
+
+Chromium guarantees each extension 30,000 static declarativeNetRequest rules, with a shared global pool of 300,000 static rules beyond that guarantee. An extension may declare 100 static rulesets and enable 50 of them at once. Dynamic rules are capped at 30,000 safe rules, of which at most 5,000 may be unsafe actions such as redirect. Session rules are capped at 5,000. Regular expression rules are capped at 1,000 in the static set, 1,000 in the dynamic set, and 1,000 in the session set, and each regular expression must stay within 2,048 compiled bytes. At most 5,000 static rules may be disabled individually.
+
+Compilation uses the guaranteed 30,000 static rules as its static budget, keeps 2,000 dynamic rules in reserve for filters the user adds later, and leaves the entire session quota for pause, disable, and allowlist policy. Filters are ranked so that exceptions and `$important` rules are kept first, then hostname anchored blocks, then other ordinary network filters, and regular expressions last. Overflow that still fits moves into the dynamic ruleset. A hostname filter that cannot fit either declarative quota is kept for DNS enforcement and is recorded in the compile report. Any other filter that cannot fit is rejected with an explicit quota reason, and the report always includes static, dynamic, and regular expression pressure so that a dropped rule is never silent.
+
+## macOS process boundary
+
+`adblockd` is the only process that may bind DNS, and it does that as root on `127.0.0.1:53` only after `dnsReady` is true. After the sockets are bound, the daemon drops to the `_adblock` user. The native messaging host runs as the logged-in user and talks to the daemon over `/var/run/adblock/adblockd.sock`. Only the installer scripts call `networksetup`, and they save the previous DNS servers before any switch.
+
+Install copies the binaries, creates the service user and directories, starts the LaunchDaemon, and waits for a health check. System DNS is pointed at localhost only when the daemon reports that DNS serving is ready and the health check passes. Until that happens, install leaves the user's current DNS servers untouched. Update replaces binaries, restarts the daemon, and restores the saved DNS servers if the new process fails its health check. Uninstall restores the saved DNS servers first, then stops the daemons and removes the installed files. A watchdog runs every 30 seconds and restores the saved DNS servers if DNS was switched and the local resolver is no longer healthy, so a crashed daemon cannot leave the machine without name resolution.
 
 ## Goals
 

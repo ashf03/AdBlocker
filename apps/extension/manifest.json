@@ -31,7 +31,13 @@
     }
   ],
   "declarative_net_request": {
-    "rule_resources": []
+    "rule_resources": [
+      {
+        "id": "core",
+        "enabled": true,
+        "path": "artifacts/rulesets/core.json"
+      }
+    ]
   },
   "web_accessible_resources": [
     {

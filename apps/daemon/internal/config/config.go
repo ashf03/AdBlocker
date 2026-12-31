@@ -11,10 +11,12 @@ import (
 )
 
 type Config struct {
-	ListenAddr      string   `json:"listenAddr"`
-	ControlSocket   string   `json:"controlSocket"`
-	DataDir         string   `json:"dataDir"`
-	UpstreamServers []string `json:"upstreamServers"`
+	ListenAddr         string   `json:"listenAddr"`
+	ControlSocket      string   `json:"controlSocket"`
+	DataDir            string   `json:"dataDir"`
+	UpstreamServers    []string `json:"upstreamServers"`
+	DropUser           string   `json:"dropUser"`
+	DNSReady           bool     `json:"dnsReady"`
 }
 
 func Default() Config {
@@ -23,6 +25,8 @@ func Default() Config {
 		ControlSocket:   control.DefaultControlSocket,
 		DataDir:         "/Library/Application Support/Adblock",
 		UpstreamServers: []string{"1.1.1.1:53", "9.9.9.9:53"},
+		DropUser:        "_adblock",
+		DNSReady:        false,
 	}
 }
 

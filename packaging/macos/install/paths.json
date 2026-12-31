@@ -4,6 +4,10 @@
   "logs": "/Library/Logs/Adblock",
   "runtime": "/var/run/adblock",
   "launchDaemon": "/Library/LaunchDaemons/com.adblock.daemon.plist",
+  "watchdogDaemon": "/Library/LaunchDaemons/com.adblock.dns-watchdog.plist",
   "chromeNativeHost": "/Library/Google/Chrome/NativeMessagingHosts/com.adblock.host.json",
-  "chromiumNativeHost": "/Library/Application Support/Chromium/NativeMessagingHosts/com.adblock.host.json"
+  "chromiumNativeHost": "/Library/Application Support/Chromium/NativeMessagingHosts/com.adblock.host.json",
+  "dnsBackup": "/Library/Application Support/Adblock/dns-backup.json",
+  "dnsSwitchedFlag": "/Library/Application Support/Adblock/dns-switched",
+  "dropUser": "_adblock"
 }

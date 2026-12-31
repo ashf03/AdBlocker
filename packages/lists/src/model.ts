@@ -9,6 +9,7 @@ export type ListRecord = {
   attribution: string;
   updateHours: number;
   defaultEnabled: boolean;
+  sha256?: string;
 };
 
 export type ListCatalog = {
@@ -16,5 +17,23 @@ export type ListCatalog = {
   lists: ListRecord[];
 };
 
+export type DownloadMeta = {
+  id: string;
+  sourceUrl: string;
+  sha256: string;
+  bytes: number;
+  fetchedAt: string;
+  etag: string | null;
+};
+
+export type VerifiedList = {
+  record: ListRecord;
+  text: string;
+  meta: DownloadMeta;
+};
+
 export const CATALOG_PATH = "packages/lists/catalog/default.json";
 export const DOWNLOAD_CACHE_DIR = "var/lists";
+export const COMPILED_DIR = "var/compiled";
+export const ACTIVE_ARTIFACT_DIR = "var/compiled/active";
+export const CUSTOM_FILTERS_PATH = "var/custom-filters.txt";

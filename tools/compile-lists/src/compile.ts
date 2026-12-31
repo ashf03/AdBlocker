@@ -1,33 +1,63 @@
 // Copyright 2026 ash manvi. Licensed under the Apache License, Version 2.0.
 
-import { readFile } from "node:fs/promises";
-import { CATALOG_PATH, type ListCatalog } from "@adblock/lists";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { compileFilterTexts } from "@adblock/engine";
+import {
+  ACTIVE_ARTIFACT_DIR,
+  CUSTOM_FILTERS_PATH,
+  downloadAndVerifyCatalog,
+  loadCatalog
+} from "@adblock/lists";
+import { activateCompiledBundle } from "./activate.js";
 
-export const OUTPUT_DIR = "var/compiled";
-
-function isCatalog(value: unknown): value is ListCatalog {
-  if (typeof value !== "object" || value === null) {
-    return false;
+async function readOptional(path: string): Promise<string> {
+  try {
+    return await readFile(path, "utf8");
+  } catch (error) {
+    const code = error && typeof error === "object" && "code" in error ? error.code : "";
+    if (code === "ENOENT") {
+      return "";
+    }
+    throw error;
   }
-  const record = value as Partial<ListCatalog>;
-  return typeof record.version === "number" && Array.isArray(record.lists);
+}
+
+async function publishExtensionArtifacts(): Promise<void> {
+  const manifest = JSON.parse(await readFile(`${ACTIVE_ARTIFACT_DIR}/manifest.json`, "utf8"));
+  const rules = await readFile(`${ACTIVE_ARTIFACT_DIR}/rulesets/core.json`, "utf8");
+  const dynamicRules = await readFile(`${ACTIVE_ARTIFACT_DIR}/dynamic-rules.json`, "utf8");
+  const css = await readFile(`${ACTIVE_ARTIFACT_DIR}/cosmetics.css`, "utf8");
+  const scriptlets = await readFile(`${ACTIVE_ARTIFACT_DIR}/scriptlets.json`, "utf8");
+  await mkdir("apps/extension/artifacts/rulesets", { recursive: true });
+  await writeFile("apps/extension/artifacts/manifest.json", `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+  await writeFile("apps/extension/artifacts/rulesets/core.json", rules, "utf8");
+  await writeFile("apps/extension/artifacts/dynamic-rules.json", dynamicRules, "utf8");
+  await writeFile("apps/extension/artifacts/cosmetics.css", css, "utf8");
+  await writeFile("apps/extension/artifacts/scriptlets.json", scriptlets, "utf8");
+}
+
+async function publishDaemonArtifacts(): Promise<void> {
+  const hostnames = await readFile(`${ACTIVE_ARTIFACT_DIR}/hostnames.json`, "utf8");
+  await mkdir("var/daemon", { recursive: true });
+  await writeFile("var/daemon/hostnames.json", hostnames, "utf8");
 }
 
 async function main(): Promise<void> {
-  const raw = await readFile(CATALOG_PATH, "utf8");
-  const parsed: unknown = JSON.parse(raw);
-  if (!isCatalog(parsed)) {
-    throw new Error("the list catalog is missing a version or a lists array");
-  }
-  if (parsed.lists.length === 0) {
-    throw new Error("the list catalog has no subscriptions, and compilation refuses to write empty artifacts");
-  }
-  for (const list of parsed.lists) {
-    if (!list.id || !list.sourceUrl || !list.license || !list.attribution) {
-      throw new Error(`list ${list.id || "<missing id>"} is missing an identifier, source URL, license, or attribution`);
-    }
-  }
-  process.stdout.write(`catalog ${parsed.version} contains ${parsed.lists.length} lists and is ready for compilation into ${OUTPUT_DIR}\n`);
+  const catalog = await loadCatalog();
+  const verified = catalog.lists.length === 0 ? [] : await downloadAndVerifyCatalog(catalog);
+  const customFilters = await readOptional(CUSTOM_FILTERS_PATH);
+  const texts = [...verified.map((entry) => entry.text), customFilters].filter((text) => text.trim() !== "");
+  const bundle = compileFilterTexts(texts);
+  await activateCompiledBundle(bundle);
+  await publishExtensionArtifacts();
+  await publishDaemonArtifacts();
+  const quota = bundle.artifacts.report.quota;
+  process.stdout.write(
+    `activated ${bundle.artifacts.report.acceptedNetwork} network rules, ${bundle.artifacts.report.acceptedHostnames} hostnames, and ${bundle.artifacts.report.rejected.length} rejected lines\n`
+  );
+  process.stdout.write(
+    `quota static ${quota.staticUsed}/${quota.staticLimit}, dynamic ${quota.dynamicUsed}/${quota.dynamicLimit}, regex ${quota.staticRegexUsed + quota.dynamicRegexUsed}, redirected to DNS ${quota.redirectedToDns}\n`
+  );
 }
 
 void main().catch((error: unknown) => {

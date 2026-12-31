@@ -10,7 +10,7 @@
       <h1>Adblock settings</h1>
       <section>
         <h2>Allowlisted sites</h2>
-        <p>Sites on this list stay unprotected until you remove them.</p>
+        <p>Sites on this list stay unprotected in the browser and are forwarded to the local network service.</p>
         <form id="allow-form">
           <input id="allow-host" name="host" type="text" autocomplete="off" spellcheck="false" />
           <button type="submit">Add site</button>
@@ -19,9 +19,13 @@
       </section>
       <section>
         <h2>Custom filters</h2>
-        <p>Each line is stored on this machine and compiled with the subscribed lists.</p>
+        <p>Each line is stored on this machine and is compiled with the subscribed lists on the next update.</p>
         <textarea id="custom-filters" rows="12" spellcheck="false"></textarea>
         <button id="save-filters" type="button">Save custom filters</button>
+      </section>
+      <section>
+        <h2>Compiled lists</h2>
+        <p id="compile-report">Loading compiled list report</p>
       </section>
       <section>
         <h2>Local network service</h2>

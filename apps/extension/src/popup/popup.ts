@@ -21,11 +21,14 @@ async function render(): Promise<void> {
   const hostLabel = requireElement<HTMLParagraphElement>("host");
   const statusLabel = requireElement<HTMLParagraphElement>("status");
   const nativeLabel = requireElement<HTMLParagraphElement>("native");
+  const reportLabel = requireElement<HTMLParagraphElement>("report");
   const pauseButton = requireElement<HTMLButtonElement>("pause");
   const toggleButton = requireElement<HTMLButtonElement>("toggle");
 
   const state = await readState();
   const host = await currentHost();
+  const stored = await chrome.storage.local.get("adblock.compileReport");
+  const report = stored["adblock.compileReport"];
   hostLabel.textContent = host ?? "This page has no host name";
   statusLabel.textContent = isPaused(state, host)
     ? "Protection is paused for this page"
@@ -33,6 +36,13 @@ async function render(): Promise<void> {
   nativeLabel.textContent = state.nativeHostAvailable
     ? "The local network service is reachable"
     : "The local network service is not reachable, and browser protection still runs on its own";
+  if (report && typeof report === "object" && report !== null && "acceptedNetwork" in report) {
+    const acceptedNetwork = Number((report as { acceptedNetwork: number }).acceptedNetwork);
+    const acceptedHostnames = Number((report as { acceptedHostnames?: number }).acceptedHostnames ?? 0);
+    reportLabel.textContent = `${acceptedNetwork} network rules and ${acceptedHostnames} DNS hostnames are active`;
+  } else {
+    reportLabel.textContent = "No compiled list report is available yet";
+  }
   pauseButton.textContent = host && state.pausedHosts.includes(host) ? "Resume on this site" : "Pause on this site";
   pauseButton.disabled = host === null;
   toggleButton.textContent = state.enabled ? "Turn protection off" : "Turn protection on";
@@ -48,12 +58,14 @@ async function togglePause(): Promise<void> {
     ? state.pausedHosts.filter((value) => value !== host)
     : [...state.pausedHosts, normalizeHost(host)];
   await writeState({ ...state, pausedHosts });
+  await chrome.runtime.sendMessage({ type: "adblock.applyPolicy" });
   await render();
 }
 
 async function toggleEnabled(): Promise<void> {
   const state = await readState();
   await writeState({ ...state, enabled: !state.enabled });
+  await chrome.runtime.sendMessage({ type: "adblock.applyPolicy" });
   await render();
 }
 

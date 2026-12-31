@@ -12,6 +12,13 @@ const lockedPaths = [
   "apps/daemon/cmd/adblockd/main.go",
   "apps/native-host/cmd/adblock-nmh/main.go",
   "tools/compile-lists/src/compile.ts",
+  "tools/compile-lists/src/activate.ts",
+  "packages/engine/src/parse.ts",
+  "packages/engine/src/compile.ts",
+  "packages/lists/src/download.ts",
+  "packages/lists/src/verify.ts",
+  "apps/extension/artifacts/manifest.json",
+  "apps/daemon/internal/blocklist/blocklist.go",
   "tools/package-release/src/package.ts",
   "packaging/macos/launchd/com.adblock.daemon.plist",
   "packaging/chromium/native-messaging/com.adblock.host.json"
@@ -21,5 +28,5 @@ test("the production layout keeps every locked component on disk", async () => {
   for (const path of lockedPaths) {
     await access(path);
   }
-  assert.equal(lockedPaths.length, 10);
+  assert.equal(lockedPaths.length, 17);
 });

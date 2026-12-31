@@ -15,6 +15,7 @@ declare namespace chrome {
     };
     function sendMessage(message: unknown): Promise<unknown>;
     function sendNativeMessage(application: string, message: unknown): Promise<unknown>;
+    function getURL(path: string): string;
   }
 
   namespace storage {
@@ -22,9 +23,25 @@ declare namespace chrome {
       function get(keys?: string | string[] | Record<string, unknown> | null): Promise<Record<string, unknown>>;
       function set(items: Record<string, unknown>): Promise<void>;
     }
+    const onChanged: {
+      addListener(callback: (changes: Record<string, unknown>, areaName: string) => void): void;
+    };
   }
 
   namespace tabs {
     function query(queryInfo: { active?: boolean; currentWindow?: boolean }): Promise<Array<{ url?: string }>>;
+  }
+
+  namespace declarativeNetRequest {
+    type Rule = {
+      id: number;
+      priority?: number;
+      action: { type: string };
+      condition: Record<string, unknown>;
+    };
+    function updateSessionRules(options: { removeRuleIds?: number[]; addRules?: Rule[] }): Promise<void>;
+    function updateDynamicRules(options: { removeRuleIds?: number[]; addRules?: Rule[] }): Promise<void>;
+    function getDynamicRules(): Promise<Rule[]>;
+    function getSessionRules(): Promise<Rule[]>;
   }
 }

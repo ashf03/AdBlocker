@@ -26,6 +26,22 @@ func (s *State) Snapshot() (paused bool, blocked uint64, allowed uint64, allowli
 	return s.paused, s.blocked, s.allowed, allowlist
 }
 
+func (s *State) Allowset() map[string]struct{} {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make(map[string]struct{}, len(s.allowset))
+	for host := range s.allowset {
+		out[host] = struct{}{}
+	}
+	return out
+}
+
+func (s *State) Paused() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.paused
+}
+
 func (s *State) SetPaused(paused bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -39,4 +55,14 @@ func (s *State) SetAllowlist(hosts []string) {
 	for _, host := range hosts {
 		s.allowset[host] = struct{}{}
 	}
+}
+
+func (s *State) Record(blocked bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if blocked {
+		s.blocked++
+		return
+	}
+	s.allowed++
 }
