@@ -53,11 +53,19 @@ async function applyCurrentPolicy(): Promise<void> {
   }
 }
 
+async function enableBlockedCountBadge(): Promise<void> {
+  await chrome.declarativeNetRequest.setExtensionActionOptions({
+    displayActionCountAsBadgeText: true
+  });
+  await chrome.action.setBadgeBackgroundColor({ color: "#9a3412" });
+}
+
 async function bootstrap(): Promise<void> {
   const stored = await chrome.storage.local.get(STORAGE_KEY);
   if (stored[STORAGE_KEY] === undefined) {
     await writeState({ ...DEFAULT_STATE });
   }
+  await enableBlockedCountBadge();
   scheduleListUpdates();
   await publishArtifacts();
   const nativeHostAvailable = await probeNativeHost();

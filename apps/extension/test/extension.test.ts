@@ -6,6 +6,12 @@ import test from "node:test";
 import { excludeMatchesForHosts } from "../src/background/injection.ts";
 import { sessionRulesForState } from "../src/background/policy.ts";
 import { planDynamicRules, planStaticRulesets } from "../src/background/quota.ts";
+import {
+  blockedCountFromBadge,
+  blockedCountFromMatches,
+  blockedCountLabel,
+  protectionSummary
+} from "../src/shared/popup.ts";
 import { DEFAULT_STATE, isPaused } from "../src/shared/state.ts";
 import { compileUserNetworkFilters, USER_RULE_ID_BASE } from "../src/shared/user-filters.ts";
 
@@ -16,6 +22,7 @@ test("the extension manifest keeps only the permissions required for filtering, 
     content_scripts?: unknown;
     icons: Record<string, string>;
     action: { default_icon: Record<string, string> };
+    options_page?: unknown;
     declarative_net_request: { rule_resources: Array<{ id: string; path: string }> };
   };
   assert.deepEqual(manifest.permissions, [
@@ -28,6 +35,7 @@ test("the extension manifest keeps only the permissions required for filtering, 
   ]);
   assert.deepEqual(manifest.host_permissions, ["<all_urls>"]);
   assert.equal(manifest.content_scripts, undefined);
+  assert.equal(manifest.options_page, undefined);
   assert.equal(manifest.declarative_net_request.rule_resources[0]?.id, "core");
   assert.equal(manifest.declarative_net_request.rule_resources[0]?.path, "artifacts/rulesets/core.json");
   assert.deepEqual(manifest.icons, {
@@ -40,6 +48,56 @@ test("the extension manifest keeps only the permissions required for filtering, 
   for (const path of Object.values(manifest.icons)) {
     await readFile(new URL(`../${path}`, import.meta.url));
   }
+});
+
+test("the popup document shows protection state, the current tab blocked count, pause, and a settings tab", async () => {
+  const html = await readFile(new URL("../src/popup/popup.html", import.meta.url), "utf8");
+  assert.equal(html.includes('id="status"'), true);
+  assert.equal(html.includes('id="blocked"'), true);
+  assert.equal(html.includes('id="blocked-number"'), true);
+  assert.equal(html.includes('id="pause"'), true);
+  assert.equal(html.includes('id="tab-settings"'), true);
+  assert.equal(html.includes('id="panel-settings"'), true);
+  assert.equal(html.includes('id="allow-form"'), true);
+  assert.equal(html.includes('id="custom-filters"'), true);
+  assert.equal(html.includes('src="lib/rough.js"'), true);
+  assert.equal(html.includes('id="mascot"'), true);
+  await readFile(new URL("../src/popup/lib/rough.js", import.meta.url));
+  await readFile(new URL("../src/popup/lib/ROUGHJS-LICENSE.txt", import.meta.url));
+  await readFile(new URL("../src/popup/fonts/PatrickHand-Regular.ttf", import.meta.url));
+  await readFile(new URL("../src/popup/fonts/OFL.txt", import.meta.url));
+});
+
+test("popup protection text distinguishes off, allowlisted, paused, and active pages", () => {
+  assert.equal(protectionSummary({ ...DEFAULT_STATE, enabled: false }, "example.com"), "Protection is turned off");
+  assert.equal(
+    protectionSummary({ ...DEFAULT_STATE, allowedHosts: ["example.com"] }, "cdn.example.com"),
+    "This site is on the allowlist"
+  );
+  assert.equal(
+    protectionSummary({ ...DEFAULT_STATE, pausedHosts: ["example.com"] }, "example.com"),
+    "Protection is paused for this page"
+  );
+  assert.equal(protectionSummary(DEFAULT_STATE, "example.com"), "Protection is active for this page");
+});
+
+test("blocked counts ignore session allows and dynamic exception rules", () => {
+  assert.equal(blockedCountFromBadge(""), 0);
+  assert.equal(blockedCountFromBadge("12"), 12);
+  assert.equal(blockedCountFromBadge("999+"), 999);
+  assert.equal(blockedCountLabel(1), "1 request blocked on this tab");
+  assert.equal(
+    blockedCountFromMatches(
+      [
+        { rule: { ruleId: 11, rulesetId: "core" } },
+        { rule: { ruleId: 12, rulesetId: "_session" } },
+        { rule: { ruleId: 13, rulesetId: "_dynamic" } },
+        { rule: { ruleId: 14, rulesetId: "_dynamic" } }
+      ],
+      new Set([13])
+    ),
+    2
+  );
 });
 
 test("pause and allowlist coverage includes the site and its subdomains", () => {

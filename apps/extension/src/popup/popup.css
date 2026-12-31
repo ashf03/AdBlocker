@@ -1,13 +1,281 @@
+@font-face {
+  font-family: "Patrick Hand";
+  src: url("fonts/PatrickHand-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+}
+
 :root {
-  color-scheme: light dark;
-  font-family: "Segoe UI", sans-serif;
+  color-scheme: light;
+  --paper: #f6edd8;
+  --paper-deep: #efe3c6;
+  --ink: #2b2418;
+  --ink-soft: #5c513f;
+  --orange: #e07a3d;
+  --mint: #7eae6a;
+  --blush: #f0b39a;
+  --sky: #9ec4e6;
+  --sun: #f3d36a;
+  --card: #fff8ea;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  width: 384px;
 }
 
 body {
-  margin: 0;
-  min-width: 280px;
+  max-height: 580px;
+  overflow: auto;
+  color: var(--ink);
+  font-family: "Patrick Hand", "Marker Felt", "Bradley Hand", "Segoe Print", sans-serif;
+  font-size: 18px;
+  line-height: 1.3;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(243, 211, 106, 0.28), transparent 28%),
+    radial-gradient(circle at 86% 8%, rgba(158, 196, 230, 0.28), transparent 26%),
+    linear-gradient(180deg, #fbf6ea 0%, var(--paper) 100%);
 }
 
-main {
-  padding: 16px;
+.sheet {
+  position: relative;
+  padding: 18px 20px 34px;
+}
+
+.doodles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+header,
+.tabs,
+section,
+.note {
+  position: relative;
+  z-index: 1;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.mascot {
+  width: 92px;
+  height: 92px;
+  flex: 0 0 92px;
+}
+
+.brand {
+  min-width: 0;
+}
+
+.eyebrow {
+  margin: 0 0 2px;
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 2.15rem;
+  letter-spacing: 0.02em;
+  line-height: 0.95;
+}
+
+h2 {
+  font-size: 1.25rem;
+  margin-bottom: 6px;
+}
+
+.tabs {
+  display: flex;
+  gap: 10px;
+  margin: 4px 0 12px;
+}
+
+.tab,
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+.tab,
+button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  padding: 8px 12px;
+}
+
+.tab {
+  flex: 1;
+}
+
+.tab[aria-selected="true"] {
+  color: #fffaf2;
+}
+
+.hero,
+.card {
+  position: relative;
+  padding: 14px 14px 12px;
+}
+
+.hero {
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.count {
+  font-size: 3.4rem;
+  line-height: 0.9;
+  letter-spacing: 0.02em;
+}
+
+#blocked {
+  margin-top: 4px;
+  font-size: 1.05rem;
+}
+
+.host {
+  margin-top: 10px;
+  font-size: 1.15rem;
+}
+
+.status {
+  margin-top: 2px;
+  color: var(--ink-soft);
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.actions button,
+#save-filters,
+#allow-form button {
+  width: 100%;
+}
+
+.note {
+  margin-top: 10px;
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+
+.card {
+  margin-bottom: 12px;
+}
+
+.card p {
+  color: var(--ink-soft);
+  margin-bottom: 8px;
+}
+
+form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.field {
+  min-width: 0;
+}
+
+input,
+textarea {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 8px 10px;
+  outline: none;
+}
+
+textarea {
+  display: block;
+  min-height: 132px;
+  resize: vertical;
+}
+
+.field:has(textarea) {
+  margin-bottom: 8px;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+
+#list-attribution li {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+
+li button {
+  padding: 4px 8px;
+}
+
+.ink {
+  position: relative;
+  isolation: isolate;
+}
+
+.ink > :not(.ink-layer) {
+  position: relative;
+  z-index: 1;
+}
+
+.ink-layer {
+  position: absolute;
+  inset: -5px;
+  width: calc(100% + 10px);
+  height: calc(100% + 10px);
+  pointer-events: none;
+  z-index: -1;
+  overflow: visible;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+button:focus-visible,
+.tab:focus-visible,
+.field:focus-within {
+  outline: 2px dashed var(--orange);
+  outline-offset: 3px;
 }

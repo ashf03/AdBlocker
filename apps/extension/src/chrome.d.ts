@@ -29,7 +29,15 @@ declare namespace chrome {
   }
 
   namespace tabs {
-    function query(queryInfo: { active?: boolean; currentWindow?: boolean }): Promise<Array<{ url?: string }>>;
+    function query(queryInfo: {
+      active?: boolean;
+      currentWindow?: boolean;
+    }): Promise<Array<{ id?: number; url?: string }>>;
+  }
+
+  namespace action {
+    function getBadgeText(details: { tabId?: number }): Promise<string>;
+    function setBadgeBackgroundColor(details: { color: string; tabId?: number }): Promise<void>;
   }
 
   namespace alarms {
@@ -72,5 +80,13 @@ declare namespace chrome {
     function getSessionRules(): Promise<Rule[]>;
     function getEnabledRulesets(): Promise<string[]>;
     function getAvailableStaticRuleCount(): Promise<number>;
+    function setExtensionActionOptions(options: { displayActionCountAsBadgeText?: boolean }): Promise<void>;
+    function getMatchedRules(filter?: { tabId?: number; minTimeStamp?: number }): Promise<{
+      rulesMatchedInfo: Array<{
+        rule: { ruleId: number; rulesetId: string };
+        tabId: number;
+        timeStamp: number;
+      }>;
+    }>;
   }
 }

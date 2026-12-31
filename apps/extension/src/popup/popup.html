@@ -5,17 +5,66 @@
     <title>Adblock</title>
     <link rel="stylesheet" href="popup.css" />
   </head>
-  <body>
-    <main>
-      <h1>Adblock</h1>
-      <p id="host">Current site</p>
-      <p id="status">Loading protection state</p>
-      <p id="native">Checking the local network service</p>
-      <p id="report">Loading compiled list report</p>
-      <button id="pause" type="button">Pause on this site</button>
-      <button id="toggle" type="button">Turn protection off</button>
-      <a href="../options/options.html" target="_blank" rel="noreferrer">Open settings</a>
+  <body data-mood="active">
+    <main class="sheet">
+      <svg id="doodles" class="doodles" aria-hidden="true"></svg>
+      <header>
+        <svg id="mascot" class="mascot" viewBox="0 0 120 120" role="img" aria-label="Cartoon cat"></svg>
+        <div class="brand">
+          <p class="eyebrow">quiet pages, drawn by hand</p>
+          <h1>Adblock</h1>
+        </div>
+      </header>
+      <nav class="tabs" aria-label="Popup sections">
+        <button id="tab-protection" class="tab ink" type="button" aria-selected="true">Protection</button>
+        <button id="tab-settings" class="tab ink" type="button" aria-selected="false">Settings</button>
+      </nav>
+      <section id="panel-protection">
+        <article class="hero ink" data-ink="hero">
+          <p id="blocked-number" class="count">0</p>
+          <p id="blocked">Counting blocked requests on this tab</p>
+          <p id="host" class="host">Current site</p>
+          <p id="status" class="status">Loading protection state</p>
+        </article>
+        <div class="actions">
+          <button id="pause" class="ink" type="button">Pause on this site</button>
+          <button id="toggle" class="ink" type="button">Turn protection off</button>
+        </div>
+        <p id="native" class="note">Checking the local network service</p>
+        <p id="report" class="note">Loading compiled list report</p>
+      </section>
+      <section id="panel-settings" hidden>
+        <article class="card ink" data-ink="allow">
+          <h2>Allowlisted sites</h2>
+          <p>Sites on this list stay unprotected in the browser and are forwarded to the local network service.</p>
+          <form id="allow-form">
+            <label class="field ink" data-ink="allow-host">
+              <input id="allow-host" name="host" type="text" autocomplete="off" spellcheck="false" placeholder="example.com" />
+            </label>
+            <button class="ink" type="submit">Add site</button>
+          </form>
+          <ul id="allow-list"></ul>
+        </article>
+        <article class="card ink" data-ink="filters">
+          <h2>Custom filters</h2>
+          <p>Each line is stored on this machine and is compiled with the subscribed lists on the next update.</p>
+          <div class="field ink" data-ink="custom-filters">
+            <textarea id="custom-filters" rows="7" spellcheck="false"></textarea>
+          </div>
+          <button id="save-filters" class="ink" type="button">Save custom filters</button>
+        </article>
+        <article class="card ink" data-ink="lists">
+          <h2>Compiled lists</h2>
+          <p id="compile-report">Loading compiled list report</p>
+          <ul id="list-attribution"></ul>
+        </article>
+        <article class="card ink" data-ink="native">
+          <h2>Local network service</h2>
+          <p id="native-status">Checking the local network service</p>
+        </article>
+      </section>
     </main>
+    <script src="lib/rough.js"></script>
     <script type="module" src="../../dist/src/popup/popup.js"></script>
   </body>
 </html>
