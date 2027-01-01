@@ -15,7 +15,6 @@ declare namespace chrome {
     };
     function sendMessage(message: unknown): Promise<unknown>;
     function getURL(path: string): string;
-    function sendNativeMessage(application: string, message: unknown): Promise<unknown>;
   }
 
   namespace storage {
@@ -39,14 +38,6 @@ declare namespace chrome {
   namespace action {
     function getBadgeText(details: { tabId?: number }): Promise<string>;
     function setBadgeBackgroundColor(details: { color: string; tabId?: number }): Promise<void>;
-  }
-
-  namespace alarms {
-    function create(name: string, alarmInfo: { periodInMinutes?: number; delayInMinutes?: number }): void;
-    function clear(name: string): Promise<boolean>;
-    const onAlarm: {
-      addListener(callback: (alarm: { name: string }) => void): void;
-    };
   }
 
   namespace webRequest {

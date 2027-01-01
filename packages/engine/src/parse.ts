@@ -2,7 +2,6 @@
 
 import type {
   CosmeticFilter,
-  HostnameRule,
   ListMetadata,
   NetworkFilter,
   ResourceType,
@@ -16,7 +15,6 @@ export type ParsedList = {
   network: NetworkFilter[];
   cosmetic: CosmeticFilter[];
   scriptlets: ScriptletFilter[];
-  hostnames: HostnameRule[];
   rejected: Array<{ raw: string; reason: string }>;
 };
 
@@ -85,7 +83,6 @@ function emptyParsed(): ParsedList {
     network: [],
     cosmetic: [],
     scriptlets: [],
-    hostnames: [],
     rejected: []
   };
 }
@@ -306,31 +303,6 @@ function parseNetwork(raw: string, isException: boolean, body: string): NetworkF
   };
 }
 
-export function hostnameFromNetwork(filter: NetworkFilter): HostnameRule | null {
-  if (!filter.hostnameAnchor || filter.isRegex) {
-    return null;
-  }
-  let rest = filter.pattern.slice(2);
-  if (rest.startsWith("*.")) {
-    rest = rest.slice(2);
-  }
-  const host = rest.split(/[\^\/\*$|]/)[0]?.toLowerCase() ?? "";
-  if (host === "" || host.includes("*") || !host.includes(".")) {
-    return null;
-  }
-  const remainder = rest.slice(host.length);
-  const hostnameOnly = remainder === "" || remainder === "^" || remainder === "|" || remainder === "^|";
-  if (!hostnameOnly) {
-    return null;
-  }
-  return {
-    hostname: host,
-    wildcard: true,
-    isException: filter.isException,
-    cname: filter.cname
-  };
-}
-
 function isProceduralSelector(selector: string): boolean {
   return (
     selector.includes(":has(") ||
@@ -459,7 +431,7 @@ function parseBareHostLine(raw: string): { hostname: string; ipv4: boolean } | n
   return null;
 }
 
-function parseHostsLine(raw: string): HostnameRule | null {
+function parseHostsLine(raw: string): string | null {
   const hash = raw.indexOf("#");
   const line = (hash === -1 ? raw : raw.slice(0, hash)).trim();
   const parts = line.split(/\s+/);
@@ -474,7 +446,7 @@ function parseHostsLine(raw: string): HostnameRule | null {
   if (hostname === "" || hostname === "localhost" || hostname === "localhost.localdomain") {
     return null;
   }
-  return { hostname, wildcard: false, isException: false, cname: false };
+  return hostname;
 }
 
 function looksCosmetic(raw: string): boolean {
@@ -526,9 +498,6 @@ export function parseFilterList(text: string): ParsedList {
 
     const bareHost = parseBareHostLine(raw);
     if (bareHost) {
-      if (!bareHost.ipv4) {
-        parsed.hostnames.push({ hostname: bareHost.hostname, wildcard: true, isException: false, cname: false });
-      }
       parsed.network.push({
         raw,
         pattern: bareHost.ipv4 ? `://${bareHost.hostname}` : `||${bareHost.hostname}^`,
@@ -555,10 +524,9 @@ export function parseFilterList(text: string): ParsedList {
 
     const hostsRule = parseHostsLine(raw);
     if (hostsRule) {
-      parsed.hostnames.push(hostsRule);
       parsed.network.push({
         raw,
-        pattern: `||${hostsRule.hostname}^`,
+        pattern: `||${hostsRule}^`,
         isException: false,
         isRegex: false,
         hostnameAnchor: true,
@@ -602,10 +570,6 @@ export function parseFilterList(text: string): ParsedList {
       continue;
     }
     parsed.network.push(network);
-    const hostname = hostnameFromNetwork(network);
-    if (hostname) {
-      parsed.hostnames.push(hostname);
-    }
   }
   applyBadfilters(parsed);
   return parsed;
@@ -637,9 +601,6 @@ export function mergeParsedLists(lists: ParsedList[]): ParsedList {
       }
       seenScriptlets.add(filter.raw);
       merged.scriptlets.push(filter);
-    }
-    for (const rule of list.hostnames) {
-      merged.hostnames.push(rule);
     }
     for (const entry of list.rejected) {
       merged.rejected.push(entry);

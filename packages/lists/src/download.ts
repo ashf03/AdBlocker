@@ -32,25 +32,29 @@ export async function downloadList(
 ): Promise<{ text: string; meta: DownloadMeta }> {
   const resolvedCache = resolveRepoPath(cacheDir);
   const stagingDir = join(resolvedCache, "staging");
-  if (!record.sourceUrl.startsWith("https://")) {
-    throw new Error(`list ${record.id} must be downloaded over HTTPS`);
-  }
+  assertSecureListURL(record.sourceUrl, record.id);
 
   const cached = await readCached(record, resolvedCache);
   if (!options.force && cached && isFresh(cached.meta, record.updateHours, options.now ?? Date.now())) {
     return cached;
   }
 
-  const headers: Record<string, string> = { Accept: "text/plain,*/*;q=0.1" };
+  const headers: Record<string, string> = {
+    Accept: "text/plain,*/*;q=0.1",
+    "User-Agent": "Adblock list updater"
+  };
   if (cached?.meta.etag) {
     headers["If-None-Match"] = cached.meta.etag;
   }
 
   const response = await fetch(record.sourceUrl, {
     redirect: "follow",
+    credentials: "omit",
+    referrerPolicy: "no-referrer",
     headers,
     signal: AbortSignal.timeout(60000)
   });
+  assertSecureListURL(response.url, record.id);
 
   if (response.status === 304 && cached) {
     const refreshed: DownloadMeta = { ...cached.meta, fetchedAt: new Date(options.now ?? Date.now()).toISOString() };
@@ -89,4 +93,16 @@ export async function downloadList(
   await rename(stagingMeta, join(resolvedCache, `${record.id}.json`));
   await rm(stagingDir, { recursive: true, force: true });
   return { text, meta };
+}
+
+export function assertSecureListURL(url: string, listId: string): void {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error(`list ${listId} must be downloaded over HTTPS`);
+  }
+  if (parsed.protocol !== "https:") {
+    throw new Error(`list ${listId} must be downloaded over HTTPS`);
+  }
 }

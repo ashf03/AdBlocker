@@ -4,15 +4,13 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import test from "node:test";
 import { signCrx3, publicKeyDer } from "../src/crx.ts";
-import { extensionIdFromPath, extensionIdFromPublicKey, originForExtensionId } from "../src/ids.ts";
+import { extensionIdFromPublicKey } from "../src/ids.ts";
 
-test("extension identifiers are 32 lowercase letters derived from the public key or path", () => {
+test("extension identifiers are 32 lowercase letters derived from the public key", () => {
   const pair = generateKeyPairSync("rsa", { modulusLength: 2048 });
   const pem = pair.privateKey.export({ type: "pkcs8", format: "pem" }).toString();
   const id = extensionIdFromPublicKey(publicKeyDer(pem));
   assert.match(id, /^[a-p]{32}$/);
-  assert.equal(originForExtensionId(id), `chrome-extension://${id}/`);
-  assert.match(extensionIdFromPath("/tmp/adblock-unpacked"), /^[a-p]{32}$/);
 });
 
 test("a signed CRX3 package starts with the Chromium magic header", () => {

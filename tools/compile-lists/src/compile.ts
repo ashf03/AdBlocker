@@ -12,7 +12,7 @@ import {
   resolveRepoPath,
   type VerifiedList
 } from "@adblock/lists";
-import { activateCompiledBundle } from "./activate.js";
+import { activateCompiledBundle, restorePreviousBundle } from "./activate.js";
 import { writeRedirectResources } from "./redirect-resources.js";
 
 async function readOptional(path: string): Promise<string> {
@@ -95,13 +95,6 @@ async function publishExtensionArtifacts(): Promise<void> {
   await publishExtensionManifest(manifest.staticRulesets);
 }
 
-async function publishDaemonArtifacts(): Promise<void> {
-  const hostnames = await readFile(`${resolveRepoPath(ACTIVE_ARTIFACT_DIR)}/hostnames.json`, "utf8");
-  const daemonDir = resolveRepoPath("var/daemon");
-  await mkdir(daemonDir, { recursive: true });
-  await writeFile(`${daemonDir}/hostnames.json`, hostnames, "utf8");
-}
-
 async function readEnabledListIds(): Promise<string[] | undefined> {
   const raw = await readOptional("var/subscriptions.json");
   if (raw.trim() === "") {
@@ -129,14 +122,19 @@ async function main(): Promise<void> {
   bundle.artifacts.report.lists = lists;
   const attribution = renderAttribution(catalog, verified);
   await activateCompiledBundle(bundle, attribution);
-  await publishExtensionArtifacts();
-  await publishDaemonArtifacts();
+  try {
+    await publishExtensionArtifacts();
+  } catch (error) {
+    await restorePreviousBundle();
+    await publishExtensionArtifacts();
+    throw error;
+  }
   const quota = bundle.artifacts.report.quota;
   process.stdout.write(
-    `activated ${bundle.artifacts.report.acceptedNetwork} network rules, ${bundle.artifacts.report.acceptedHostnames} hostnames, and ${bundle.artifacts.report.rejected.length} rejected lines\n`
+    `activated ${bundle.artifacts.report.acceptedNetwork} network rules and ${bundle.artifacts.report.rejected.length} rejected lines\n`
   );
   process.stdout.write(
-    `quota static ${quota.staticUsed}/${quota.staticLimit}, dynamic ${quota.dynamicUsed}/${quota.dynamicLimit}, regex ${quota.staticRegexUsed + quota.dynamicRegexUsed}, redirected to DNS ${quota.redirectedToDns}\n`
+    `quota static ${quota.staticUsed}/${quota.staticLimit}, dynamic ${quota.dynamicUsed}/${quota.dynamicLimit}, regex ${quota.staticRegexUsed + quota.dynamicRegexUsed}\n`
   );
 }
 

@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-31T12:31:57.708Z",
+  "generatedAt": "2027-01-01T04:51:52.046Z",
   "lists": [
     {
       "id": "easylist",
       "title": "EasyList",
-      "version": "202612311102",
+      "version": "202612311453",
       "expires": "4 days (update frequency)",
       "homepage": "https://easylist.to/",
       "license": "GPL-3.0-or-later OR CC-BY-SA-3.0-or-later",
@@ -17,7 +17,7 @@
     {
       "id": "easyprivacy",
       "title": "EasyPrivacy",
-      "version": "202612311059",
+      "version": "202612311453",
       "expires": "4 days (update frequency)",
       "homepage": "https://easylist.to/",
       "license": "GPL-3.0-or-later OR CC-BY-SA-3.0-or-later",
@@ -89,7 +89,7 @@
     {
       "id": "urlhaus-online",
       "title": "Online Malicious URL Blocklist",
-      "version": "2026-12-31T00:27:03Z",
+      "version": "2027-01-01T00:14:25Z",
       "expires": "12 hours (update frequency)",
       "homepage": "https://gitlab.com/malware-filter/urlhaus-filter",
       "license": "CC0-1.0 AND MIT, with URLhaus data under the abuse.ch terms of use",
@@ -163,10 +163,9 @@
   ],
   "report": {
     "acceptedNetwork": 328000,
-    "acceptedCosmetic": 27420,
-    "acceptedScriptlets": 1988,
-    "acceptedHostnames": 108024,
-    "rejectedCount": 192405,
+    "acceptedCosmetic": 27422,
+    "acceptedScriptlets": 1989,
+    "rejectedCount": 196667,
     "staticRuleCount": 300000,
     "dynamicRuleCount": 28000,
     "regexRuleCount": 22,
@@ -179,14 +178,13 @@
       "staticRegexLimit": 1000,
       "dynamicRegexUsed": 0,
       "dynamicRegexLimit": 1000,
-      "sessionReserved": 5000,
-      "redirectedToDns": 0
+      "sessionReserved": 5000
     },
     "lists": [
       {
         "id": "easylist",
         "title": "EasyList",
-        "version": "202612311102",
+        "version": "202612311453",
         "expires": "4 days (update frequency)",
         "homepage": "https://easylist.to/",
         "license": "GPL-3.0-or-later OR CC-BY-SA-3.0-or-later",
@@ -198,7 +196,7 @@
       {
         "id": "easyprivacy",
         "title": "EasyPrivacy",
-        "version": "202612311059",
+        "version": "202612311453",
         "expires": "4 days (update frequency)",
         "homepage": "https://easylist.to/",
         "license": "GPL-3.0-or-later OR CC-BY-SA-3.0-or-later",
@@ -270,7 +268,7 @@
       {
         "id": "urlhaus-online",
         "title": "Online Malicious URL Blocklist",
-        "version": "2026-12-31T00:27:03Z",
+        "version": "2027-01-01T00:14:25Z",
         "expires": "12 hours (update frequency)",
         "homepage": "https://gitlab.com/malware-filter/urlhaus-filter",
         "license": "CC0-1.0 AND MIT, with URLhaus data under the abuse.ch terms of use",

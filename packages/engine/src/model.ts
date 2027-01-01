@@ -55,13 +55,6 @@ export type ScriptletFilter = {
   isException: boolean;
 };
 
-export type HostnameRule = {
-  hostname: string;
-  wildcard: boolean;
-  isException: boolean;
-  cname: boolean;
-};
-
 export type ListMetadata = {
   id?: string;
   title: string | null;
@@ -98,14 +91,12 @@ export type QuotaPressure = {
   dynamicRegexUsed: number;
   dynamicRegexLimit: number;
   sessionReserved: number;
-  redirectedToDns: number;
 };
 
 export type CompileReport = {
   acceptedNetwork: number;
   acceptedCosmetic: number;
   acceptedScriptlets: number;
-  acceptedHostnames: number;
   rejected: Array<{ raw: string; reason: string }>;
   staticRuleCount: number;
   dynamicRuleCount: number;

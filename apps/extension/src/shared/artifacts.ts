@@ -21,7 +21,6 @@ export type ArtifactManifest = {
     acceptedNetwork: number;
     acceptedCosmetic: number;
     acceptedScriptlets?: number;
-    acceptedHostnames: number;
     rejectedCount?: number;
     rejected?: Array<{ raw: string; reason: string }>;
     quota?: {
@@ -29,7 +28,6 @@ export type ArtifactManifest = {
       staticLimit: number;
       dynamicUsed: number;
       dynamicLimit: number;
-      redirectedToDns: number;
     };
   };
 };
@@ -78,11 +76,4 @@ export async function loadPackagedArtifacts(): Promise<{
     cosmetics,
     dynamicRules
   };
-}
-
-export function rejectedCount(report: ArtifactManifest["report"]): number {
-  if (typeof report.rejectedCount === "number") {
-    return report.rejectedCount;
-  }
-  return Array.isArray(report.rejected) ? report.rejected.length : 0;
 }

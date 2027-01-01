@@ -53,7 +53,7 @@ coverage/
 *.tar.gz
 web-ext-artifacts/
 
-# Native daemon and compiled binaries
+# Compiled binaries
 bin/
 *.exe
 *.dll
@@ -61,6 +61,9 @@ bin/
 *.dylib
 *.test
 *.out
+
+# Chromium generated unpacked extension metadata
+apps/extension/_metadata/
 
 # Logs and runtime state
 logs/

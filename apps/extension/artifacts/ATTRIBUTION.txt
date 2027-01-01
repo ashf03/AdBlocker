@@ -15,9 +15,9 @@ Authors: The EasyList authors (https://easylist.to/)
 License: GPL-3.0-or-later OR CC-BY-SA-3.0-or-later
 License URL: https://easylist.to/pages/licence.html
 Update cadence: every 24 hours
-Fetched version: 202612311102
+Fetched version: 202612311453
 Fetched title: EasyList
-SHA-256: af47493bd231381c025fd241f6a27a5fb041c6729f875c82400de927728d1daa
+SHA-256: e3bf61f4fee74e81c47b80f6a92a0d6b978b940b43d9ba378f24b741c25c9352
 
 EasyPrivacy
 Identifier: easyprivacy
@@ -29,9 +29,9 @@ Authors: The EasyList authors (https://easylist.to/)
 License: GPL-3.0-or-later OR CC-BY-SA-3.0-or-later
 License URL: https://easylist.to/pages/licence.html
 Update cadence: every 24 hours
-Fetched version: 202612311059
+Fetched version: 202612311453
 Fetched title: EasyPrivacy
-SHA-256: d76b4aaf382c17c79ea41a858afda2de38353898f431f9b722d710568f5d5880
+SHA-256: f05fdeca68dbaa2524672ff226cafb8e2222b8bf70b940abb5b261d190828d51
 
 uBlock filters
 Identifier: ubo-filters
@@ -101,7 +101,7 @@ License URL: https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE
 Update cadence: every 8 hours
 Fetched version: unspecified
 Fetched title: uBlock₀ filters – Quick fixes
-SHA-256: 5c51ee69ed0a761ae08db41e1d408c9adfa98fcd51e54ca827744112125e0d20
+SHA-256: fe723285450e0a106049b4702bba0c6a301291b095d43e3f2fb9d4cefc6b639a
 
 Online Malicious URL Blocklist
 Identifier: urlhaus-online
@@ -113,9 +113,9 @@ Authors: urlhaus-filter by Ming Di Leom, using URLhaus data from abuse.ch
 License: CC0-1.0 AND MIT, with URLhaus data under the abuse.ch terms of use
 License URL: https://gitlab.com/malware-filter/urlhaus-filter#license
 Update cadence: every 12 hours
-Fetched version: 2026-12-31T00:27:03Z
+Fetched version: 2027-01-01T00:14:25Z
 Fetched title: Online Malicious URL Blocklist
-SHA-256: d6c6820befab16d9ab12243e4fa4da69cb84f4377791cc76027fb9dd2792cfa9
+SHA-256: b086afe867a54db542ad83ad65cac29a2eb654c7af752fc1e061c777822f36a4
 
 IndianList
 Identifier: indianlist

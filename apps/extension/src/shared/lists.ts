@@ -18,14 +18,6 @@ export function defaultEnabledListIds(catalog: ListCatalog): string[] {
   return catalog.lists.filter((list) => list.defaultEnabled).map((list) => list.id);
 }
 
-export function resolveEnabledListIds(catalog: ListCatalog, storedIds: string[]): string[] {
-  if (storedIds.length === 0) {
-    return defaultEnabledListIds(catalog);
-  }
-  const known = new Set(catalog.lists.map((list) => list.id));
-  return storedIds.filter((id) => known.has(id));
-}
-
 export async function loadPackagedCatalog(): Promise<ListCatalog> {
   const response = await fetch(chrome.runtime.getURL("artifacts/catalog.json"));
   if (!response.ok) {

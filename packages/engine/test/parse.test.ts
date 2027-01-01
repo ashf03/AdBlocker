@@ -16,7 +16,7 @@ test("the parser reads real EasyList and EasyPrivacy fragments", async () => {
   assert.equal(easylist.cosmetic.some((filter) => filter.selector === ".adsbygoogle" && filter.domains.length === 0), true);
   assert.equal(easylist.cosmetic.some((filter) => filter.selector === ".sponsored-block" && filter.domains.includes("example.com")), true);
   assert.equal(easyprivacy.metadata.title, "EasyPrivacy");
-  assert.equal(easyprivacy.hostnames.some((rule) => rule.hostname === "stats.example-cdn.com" && rule.cname), true);
+  assert.equal(easyprivacy.network.some((filter) => filter.pattern === "||stats.example-cdn.com^" && filter.cname), true);
 });
 
 test("the parser records unsupported options instead of dropping them silently", () => {
@@ -34,12 +34,11 @@ test("the parser honors destination domains, badfilter cancellation, and path sc
 `);
   assert.equal(parsed.network.some((filter) => filter.requestDomains.includes("news.example")), true);
   assert.equal(parsed.network.some((filter) => filter.raw === "||tracker.example^"), false);
-  assert.equal(parsed.hostnames.some((rule) => rule.hostname === "cdn.example"), false);
+  assert.equal(parsed.network.some((filter) => filter.pattern === "||cdn.example/ads.js"), true);
 });
 
-test("the parser treats bare malware hostnames as DNS and network blocks", () => {
+test("the parser treats bare malware hostnames as network blocks", () => {
   const parsed = parseFilterList("! Title: Online Malicious URL Blocklist\nmalware.example\n1.2.3.4\n");
-  assert.equal(parsed.hostnames.some((rule) => rule.hostname === "malware.example" && rule.wildcard), true);
   assert.equal(parsed.network.some((filter) => filter.pattern === "||malware.example^"), true);
   assert.equal(parsed.network.some((filter) => filter.pattern === "://1.2.3.4"), true);
 });

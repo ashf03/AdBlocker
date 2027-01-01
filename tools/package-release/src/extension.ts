@@ -5,7 +5,7 @@ import { generateKeyPairSync, createHash } from "node:crypto";
 import { access, cp, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { signCrx3, publicKeyDer } from "./crx.js";
-import { extensionIdFromPublicKey, originForExtensionId } from "./ids.js";
+import { extensionIdFromPublicKey } from "./ids.js";
 
 const RUNTIME_FILES = [
   "icons/icon16.png",
@@ -141,12 +141,6 @@ export async function packageExtension(root: string): Promise<PackageResult> {
   await rm(unpackedZip, { force: true });
   await rm(storeDir, { recursive: true, force: true });
 
-  const origins = [originForExtensionId(extensionId)];
-  const storeId = process.env.ADBLOCK_STORE_EXTENSION_ID?.trim();
-  if (storeId) {
-    origins.push(originForExtensionId(storeId));
-  }
-  await writeFile(join(packageRoot, "allowed-origins.txt"), `${origins.join("\n")}\n`);
   await writeFile(join(packageRoot, "extension-id.txt"), `${extensionId}\n`);
   await writeFile(
     checksums,

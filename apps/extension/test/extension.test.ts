@@ -13,12 +13,12 @@ import {
   protectionSummary
 } from "../src/shared/popup.ts";
 import { appendRequestLog, formatRequestLog, markRequestBlocked } from "../src/shared/logger.ts";
-import { defaultEnabledListIds, resolveEnabledListIds } from "../src/shared/lists.ts";
+import { defaultEnabledListIds } from "../src/shared/lists.ts";
 import { cosmeticFilterFor, isSafeSelector } from "../src/shared/picker.ts";
-import { DEFAULT_STATE, isPaused, normalizeCadenceHours } from "../src/shared/state.ts";
+import { DEFAULT_STATE, isPaused } from "../src/shared/state.ts";
 import { compileUserNetworkFilters, USER_RULE_ID_BASE } from "../src/shared/user-filters.ts";
 
-test("the extension manifest keeps only the permissions required for filtering, storage, native messaging, injection, and list updates", async () => {
+test("the extension manifest keeps only the permissions required for filtering, storage, injection, and the local request log", async () => {
   const manifest = JSON.parse(await readFile(new URL("../manifest.json", import.meta.url), "utf8")) as {
     permissions: string[];
     host_permissions: string[];
@@ -27,13 +27,12 @@ test("the extension manifest keeps only the permissions required for filtering, 
     action: { default_icon: Record<string, string> };
     options_page?: unknown;
     declarative_net_request: { rule_resources: Array<{ id: string; path: string }> };
+    web_accessible_resources: Array<{ resources: string[] }>;
   };
   assert.deepEqual(manifest.permissions, [
     "declarativeNetRequest",
     "storage",
-    "nativeMessaging",
     "scripting",
-    "alarms",
     "activeTab",
     "webRequest"
   ]);
@@ -42,6 +41,8 @@ test("the extension manifest keeps only the permissions required for filtering, 
   assert.equal(manifest.options_page, undefined);
   assert.equal(manifest.declarative_net_request.rule_resources[0]?.id, "core");
   assert.equal(manifest.declarative_net_request.rule_resources[0]?.path, "artifacts/rulesets/core.json");
+  assert.equal(manifest.web_accessible_resources[0]?.resources.includes("artifacts/cosmetics.json"), true);
+  assert.equal(manifest.web_accessible_resources[0]?.resources.includes("artifacts/cosmetics.css"), true);
   assert.deepEqual(manifest.icons, {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
@@ -65,12 +66,12 @@ test("the popup document shows protection state, the current tab blocked count, 
   assert.equal(html.includes('id="allow-form"'), true);
   assert.equal(html.includes('id="custom-filters"'), true);
   assert.equal(html.includes('id="list-subscriptions"'), true);
-  assert.equal(html.includes('id="update-cadence"'), true);
   assert.equal(html.includes('id="pick-element"'), true);
   assert.equal(html.includes('id="open-logger"'), true);
   assert.equal(html.includes('id="toggle-log"'), true);
-  assert.equal(html.includes('id="toggle-query-log"'), true);
-  assert.equal(html.includes('id="clear-query-log"'), true);
+  assert.equal(html.includes('id="native"'), false);
+  assert.equal(html.includes('id="refresh-lists"'), false);
+  assert.equal(html.includes('id="toggle-query-log"'), false);
   assert.equal(html.includes('src="lib/rough.js"'), true);
   assert.equal(html.includes('id="mascot"'), true);
   assert.equal(html.includes('class="holes"'), true);
@@ -190,7 +191,7 @@ test("the cosmetic content script stays a classic script without module syntax",
   assert.equal(/\b(import|export)\b/.test(builtPicker), false);
 });
 
-test("list subscriptions fall back to catalog defaults and keep only known identifiers", () => {
+test("packaged lists follow the catalog default enabled set", () => {
   const catalog = {
     lists: [
       {
@@ -214,10 +215,6 @@ test("list subscriptions fall back to catalog defaults and keep only known ident
     ]
   };
   assert.deepEqual(defaultEnabledListIds(catalog), ["easylist"]);
-  assert.deepEqual(resolveEnabledListIds(catalog, []), ["easylist"]);
-  assert.deepEqual(resolveEnabledListIds(catalog, ["indianlist", "missing"]), ["indianlist"]);
-  assert.equal(normalizeCadenceHours(24), 24);
-  assert.equal(normalizeCadenceHours(3), 12);
 });
 
 test("picked cosmetic filters stay host scoped and reject unsafe selectors", () => {

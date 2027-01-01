@@ -1,9 +1,7 @@
 // Copyright 2026 ash manvi. Licensed under the Apache License, Version 2.0.
 
-import { NATIVE_COMMANDS } from "../shared/native.js";
 import { exceptionHosts, type AdblockState } from "../shared/state.js";
 import { compileUserNetworkFilters, USER_RULE_ID_BASE } from "../shared/user-filters.js";
-import { readNativeHealth, sendNativeCommand } from "./native.js";
 import { MAX_SESSION_RULES, planDynamicRules, RESERVED_DYNAMIC_FOR_USER } from "./quota.js";
 
 const ALLOW_RULE_BASE = 900000;
@@ -113,22 +111,4 @@ export async function applyExtensionPolicy(
     }
   });
   return { droppedUserFilters, droppedCompiledDynamic: dynamic.droppedCompiledDynamic };
-}
-
-export async function syncNativePolicy(state: AdblockState): Promise<{ available: boolean; dnsReady: boolean }> {
-  const health = await readNativeHealth();
-  if (!health.available) {
-    return { available: false, dnsReady: false };
-  }
-  const hosts = exceptionHosts(state);
-  const allowlist = await sendNativeCommand(NATIVE_COMMANDS.allowlist, { hosts }, "allowlist");
-  if (!allowlist.ok) {
-    return { available: false, dnsReady: false };
-  }
-  const mode = await sendNativeCommand(state.enabled ? NATIVE_COMMANDS.resume : NATIVE_COMMANDS.pause);
-  if (!mode.ok) {
-    return { available: false, dnsReady: false };
-  }
-  const latest = await readNativeHealth();
-  return { available: latest.available, dnsReady: latest.dnsReady };
 }

@@ -9,7 +9,7 @@ export {
 } from "./model.js";
 export type { ListRecord, ListCatalog, DownloadMeta, VerifiedList, ListCategory } from "./model.js";
 export { parseCatalog } from "./catalog.js";
-export { downloadList } from "./download.js";
+export { assertSecureListURL, downloadList } from "./download.js";
 export { sha256Hex, verifyDownloadedList } from "./verify.js";
 export { parseListHeader, looksLikeFilterList } from "./metadata.js";
 export { loadCatalog, downloadAndVerifyCatalog, readVerifiedCache, listEnabledForUpdate } from "./update.js";

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Adblock",
   "version": "0.0.0",
-  "description": "Blocks advertising and tracking with declarative network rules, cosmetic filtering, and an optional local DNS service.",
+  "description": "Blocks advertising and tracking with declarative network rules and cosmetic filtering.",
   "minimum_chrome_version": "120",
   "icons": {
     "16": "icons/icon16.png",
@@ -13,9 +13,7 @@
   "permissions": [
     "declarativeNetRequest",
     "storage",
-    "nativeMessaging",
     "scripting",
-    "alarms",
     "activeTab",
     "webRequest"
   ],
@@ -94,6 +92,8 @@
     {
       "resources": [
         "src/picker/picker.html",
+        "artifacts/cosmetics.json",
+        "artifacts/cosmetics.css",
         "resources/noop.js",
         "resources/noop.css",
         "resources/noop.html",

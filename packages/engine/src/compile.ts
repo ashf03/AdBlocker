@@ -5,13 +5,12 @@ import type {
   CompileReport,
   CompiledArtifacts,
   CosmeticDocument,
-  HostnameRule,
   ListMetadata,
   NetworkFilter,
   ScriptletFilter
 } from "./model.js";
 import { compileCosmetics } from "./cosmetic.js";
-import { hostnameFromNetwork, mergeParsedLists, parseFilterList, type ParsedList } from "./parse.js";
+import { mergeParsedLists, parseFilterList, type ParsedList } from "./parse.js";
 import { sortFiltersByValue } from "./priority.js";
 import { dnrRegexUnsupportedReason } from "./regex.js";
 import { redirectPath } from "./redirects.js";
@@ -57,11 +56,6 @@ export type CompiledBundle = {
   dnrRules: DnrRule[];
   staticRulesets: StaticRulesetChunk[];
   dynamicRules: DnrRule[];
-  hostnameDocument: {
-    version: number;
-    generatedAt: string;
-    hostnames: HostnameRule[];
-  };
   cosmeticCss: string;
   cosmetics: CosmeticDocument;
   scriptlets: ScriptletFilter[];
@@ -161,20 +155,6 @@ export function splitStaticRulesets(rules: DnrRule[], rulesetSize = COMPILE_QUOT
   return chunks;
 }
 
-function uniqueHostnames(rules: HostnameRule[]): HostnameRule[] {
-  const seen = new Set<string>();
-  const out: HostnameRule[] = [];
-  for (const rule of rules) {
-    const key = `${rule.isException ? "@@" : ""}${rule.wildcard ? "*." : ""}${rule.cname ? "cname:" : ""}${rule.hostname}`;
-    if (seen.has(key)) {
-      continue;
-    }
-    seen.add(key);
-    out.push(rule);
-  }
-  return out;
-}
-
 function compileScriptletMain(scriptlets: ScriptletFilter[]): string {
   return `${scriptletLibrarySource()}
 (() => {
@@ -217,11 +197,9 @@ export function compileParsedList(
   const rejected = parsed.rejected.slice();
   const dnrRules: DnrRule[] = [];
   const dynamicRules: DnrRule[] = [];
-  const dnsFallback: HostnameRule[] = [];
   const usedIds = new Set<number>();
   let staticRegexUsed = 0;
   let dynamicRegexUsed = 0;
-  let redirectedToDns = 0;
 
   for (const filter of sortFiltersByValue(parsed.network)) {
     const wantsStatic = dnrRules.length < staticLimit && (!filter.isRegex || staticRegexUsed < staticRegexLimit);
@@ -229,16 +207,6 @@ export function compileParsedList(
       !wantsStatic && dynamicRules.length < dynamicLimit && (!filter.isRegex || dynamicRegexUsed < dynamicRegexLimit);
 
     if (!wantsStatic && !wantsDynamic) {
-      const hostname = hostnameFromNetwork(filter);
-      if (hostname) {
-        dnsFallback.push(hostname);
-        redirectedToDns += 1;
-        rejected.push({
-          raw: filter.raw,
-          reason: "declarativeNetRequest quotas are exhausted, and the hostname was kept for DNS enforcement"
-        });
-        continue;
-      }
       rejected.push({
         raw: filter.raw,
         reason: filter.isRegex
@@ -263,7 +231,6 @@ export function compileParsedList(
     }
   }
 
-  const hostnames = uniqueHostnames(parsed.hostnames.concat(dnsFallback));
   const cosmetics = compileCosmetics(parsed.cosmetic);
   const scriptlets = parsed.scriptlets;
   const staticRulesets = splitStaticRulesets(dnrRules);
@@ -271,7 +238,6 @@ export function compileParsedList(
     acceptedNetwork: dnrRules.length + dynamicRules.length,
     acceptedCosmetic: parsed.cosmetic.length,
     acceptedScriptlets: scriptlets.length,
-    acceptedHostnames: hostnames.length,
     rejected,
     staticRuleCount: dnrRules.length,
     dynamicRuleCount: dynamicRules.length,
@@ -285,8 +251,7 @@ export function compileParsedList(
       staticRegexLimit,
       dynamicRegexUsed,
       dynamicRegexLimit,
-      sessionReserved: COMPILE_QUOTAS.reservedSessionRulesForPolicy,
-      redirectedToDns
+      sessionReserved: COMPILE_QUOTAS.reservedSessionRulesForPolicy
     },
     lists
   };
@@ -307,11 +272,6 @@ export function compileParsedList(
     dnrRules,
     staticRulesets,
     dynamicRules,
-    hostnameDocument: {
-      version: COMPILED_ARTIFACT_VERSION,
-      generatedAt,
-      hostnames
-    },
     cosmeticCss: cosmetics.css,
     cosmetics: cosmetics.document,
     scriptlets,

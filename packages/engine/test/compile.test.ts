@@ -14,11 +14,11 @@ const fixture = `
 example.com##.sponsored
 `;
 
-test("compilation turns verified list text into extension, cosmetic, and DNS artifacts", () => {
+test("compilation turns verified list text into extension and cosmetic artifacts", () => {
   const compiled = compileFilterTexts([fixture], "2026-12-31T00:00:00.000Z");
   assert.equal(compiled.dnrRules.length, 3);
-  assert.equal(compiled.hostnameDocument.hostnames.some((rule) => rule.hostname === "ads.example"), true);
-  assert.equal(compiled.hostnameDocument.hostnames.some((rule) => rule.hostname === "tracker.example"), true);
+  assert.equal(compiled.dnrRules.some((rule) => rule.condition.urlFilter === "||ads.example^"), true);
+  assert.equal(compiled.dnrRules.some((rule) => rule.condition.urlFilter === "||tracker.example^"), true);
   assert.match(compiled.cosmeticCss, /\.ad-banner/);
   assert.equal(compiled.artifacts.report.acceptedCosmetic, 2);
   assert.equal(compiled.artifacts.staticRulesets[0]?.id, "core");
@@ -48,10 +48,9 @@ test("quota pressure keeps exceptions and hostname blocks ahead of lower value f
     compiled.artifacts.report.rejected.some((entry) => entry.reason.includes("quota")),
     true
   );
-  assert.equal(compiled.hostnameDocument.hostnames.some((rule) => rule.hostname === "high-value.example"), true);
 });
 
-test("compilation of public list fragments records versions, stable identifiers, and DNS hostnames", async () => {
+test("compilation of public list fragments records versions and stable identifiers", async () => {
   const texts = await Promise.all([
     readFile(new URL("./fixtures/easylist-fragment.txt", import.meta.url), "utf8"),
     readFile(new URL("./fixtures/easyprivacy-fragment.txt", import.meta.url), "utf8")
@@ -65,7 +64,7 @@ test("compilation of public list fragments records versions, stable identifiers,
     second.dnrRules.map((rule) => rule.id)
   );
   assert.equal(first.dnrRules.some((rule) => rule.action.type === "allowAllRequests"), true);
-  assert.equal(first.hostnameDocument.hostnames.some((rule) => rule.hostname === "doubleclick.net" && rule.wildcard), true);
+  assert.equal(first.dnrRules.some((rule) => rule.condition.urlFilter === "||doubleclick.net^"), true);
   assert.equal(first.artifacts.report.quota.staticUsed, first.dnrRules.length);
 });
 
@@ -80,7 +79,6 @@ test("compilation merges large public sized lists without overflowing the call s
   assert.equal(compiled.artifacts.staticRulesets[0]?.id, "core");
   assert.equal(compiled.artifacts.staticRulesets[0]?.enabled, true);
   assert.equal(compiled.artifacts.staticRulesets[1]?.enabled, false);
-  assert.equal(compiled.hostnameDocument.hostnames.length > 0, true);
 });
 
 test("compilation splits static rules across packaged rulesets", () => {

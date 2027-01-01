@@ -16,7 +16,6 @@ function summarizeReport(report: CompileReport): Record<string, unknown> {
     acceptedNetwork: report.acceptedNetwork,
     acceptedCosmetic: report.acceptedCosmetic,
     acceptedScriptlets: report.acceptedScriptlets,
-    acceptedHostnames: report.acceptedHostnames,
     rejectedCount: report.rejected.length,
     staticRuleCount: report.staticRuleCount,
     dynamicRuleCount: report.dynamicRuleCount,
@@ -52,7 +51,6 @@ export async function activateCompiledBundle(bundle: CompiledBundle, attribution
   await writeJson(join(staging, "cosmetics.json"), bundle.cosmetics);
   await writeJson(join(staging, "scriptlets.json"), bundle.scriptlets);
   await writeFile(join(staging, "scriptlet-main.js"), bundle.scriptletMain, "utf8");
-  await writeJson(join(staging, "hostnames.json"), bundle.hostnameDocument);
   await writeJson(join(staging, "report.json"), bundle.artifacts.report);
   await writeFile(join(staging, "ATTRIBUTION.txt"), attribution, "utf8");
 
@@ -65,6 +63,35 @@ export async function activateCompiledBundle(bundle: CompiledBundle, attribution
       throw error;
     }
   }
-  await rename(staging, activeDir);
-  await rm(previous, { recursive: true, force: true });
+  try {
+    await rename(staging, activeDir);
+  } catch (error) {
+    try {
+      await rename(previous, activeDir);
+    } catch {
+      // The previous bundle is restored when it is still on disk.
+    }
+    throw error;
+  }
+}
+
+export async function restorePreviousBundle(): Promise<boolean> {
+  const compiledDir = resolveRepoPath(COMPILED_DIR);
+  const activeDir = resolveRepoPath(ACTIVE_ARTIFACT_DIR);
+  const previous = join(compiledDir, "previous");
+  try {
+    await rename(activeDir, join(compiledDir, "failed"));
+  } catch (error) {
+    const code = error && typeof error === "object" && "code" in error ? error.code : "";
+    if (code !== "ENOENT") {
+      throw error;
+    }
+  }
+  try {
+    await rename(previous, activeDir);
+    await rm(join(compiledDir, "failed"), { recursive: true, force: true });
+    return true;
+  } catch {
+    return false;
+  }
 }

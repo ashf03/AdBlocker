@@ -7,10 +7,7 @@ import test from "node:test";
 const lockedPaths = [
   "packages/engine/src/index.ts",
   "packages/lists/catalog/default.json",
-  "packages/control/protocol.go",
   "apps/extension/manifest.json",
-  "apps/daemon/cmd/adblockd/main.go",
-  "apps/native-host/cmd/adblock-nmh/main.go",
   "tools/compile-lists/src/compile.ts",
   "tools/compile-lists/src/activate.ts",
   "packages/engine/src/parse.ts",
@@ -18,18 +15,19 @@ const lockedPaths = [
   "packages/lists/src/download.ts",
   "packages/lists/src/verify.ts",
   "apps/extension/artifacts/manifest.json",
-  "apps/daemon/internal/blocklist/blocklist.go",
   "tools/package-release/src/package.ts",
-  "packaging/macos/launchd/com.adblock.daemon.plist",
-  "packaging/chromium/native-messaging/com.adblock.host.json",
-  "packaging/chromium/refresh-lists.sh",
-  "packaging/chromium/install-dev-host.sh",
-  "tools/package-release/src/extension.ts"
+  "tools/package-release/src/extension.ts",
+  "packaging/release/artifacts.json",
+  "OPERATIONS.md",
+  "tools/diagnose.sh",
+  "tools/scan-licenses.mjs",
+  "tools/scan-secrets.mjs",
+  ".github/workflows/ci.yml"
 ];
 
 test("the production layout keeps every locked component on disk", async () => {
   for (const path of lockedPaths) {
     await access(path);
   }
-  assert.equal(lockedPaths.length, 20);
+  assert.equal(lockedPaths.length, 18);
 });

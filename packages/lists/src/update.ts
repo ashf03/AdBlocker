@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { parseCatalog } from "./catalog.js";
 import { downloadList } from "./download.js";
 import { CATALOG_PATH, DOWNLOAD_CACHE_DIR, type ListCatalog, type ListRecord, type VerifiedList } from "./model.js";
+import { resolveRepoPath } from "./paths.js";
+import { verifyDownloadedList } from "./verify.js";
 
 export function listEnabledForUpdate(record: ListRecord, enabledIds?: string[]): boolean {
   if (enabledIds !== undefined) {
@@ -12,8 +14,6 @@ export function listEnabledForUpdate(record: ListRecord, enabledIds?: string[]):
   }
   return record.defaultEnabled;
 }
-import { resolveRepoPath } from "./paths.js";
-import { verifyDownloadedList } from "./verify.js";
 
 export async function loadCatalog(path = CATALOG_PATH): Promise<ListCatalog> {
   return parseCatalog(JSON.parse(await readFile(resolveRepoPath(path), "utf8")));

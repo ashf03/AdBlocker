@@ -8,11 +8,11 @@ Please read [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [SECURITY.md](SECURITY.md)
 
 ## How to propose a change
 
-Open an issue when the work is large enough that design discussion will save wasted implementation, and describe the user visible behavior, the components involved, and any permission or privilege change. A focused fix may arrive as a pull request directly, and each change should stay reviewable, explain why it exists, and include tests when it touches parsing, compilation, matching, update verification, native messaging, or resolver behavior.
+Open an issue when the work is large enough that design discussion will save wasted implementation, and describe the user visible behavior, the components involved, and any permission or privilege change. A focused fix may arrive as a pull request directly, and each change should stay reviewable, explain why it exists, and include tests when it touches parsing, compilation, matching, or update verification.
 
 ## Development standards
 
-Match the locked layout in `packages`, `apps`, `tools`, `tests`, and `packaging`, and do not add a telemetry endpoint, a remote browsing log, or a new privileged listener without updating the privacy document. Filter engine changes need fixtures that show both accepted rules and rejected rules, extension changes need a note on Manifest V3 permission impact, and service changes need a note on install, runtime privilege, and uninstall restoration of DNS settings.
+Match the locked layout in `packages`, `apps`, `tools`, `tests`, and `packaging`, and do not add a telemetry endpoint, a remote browsing log, or a new privileged listener without updating the privacy document. Filter engine changes need fixtures that show both accepted rules and rejected rules, and extension changes need a note on Manifest V3 permission impact.
 
 ## Review
 
