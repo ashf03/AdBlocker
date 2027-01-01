@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Adblock",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Blocks advertising and tracking with declarative network rules and cosmetic filtering.",
   "minimum_chrome_version": "120",
   "icons": {

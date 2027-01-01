@@ -27,6 +27,14 @@ const font = await readFile("apps/extension/src/popup/fonts/OFL.txt", "utf8");
 if (!font.includes("SIL OPEN FONT LICENSE")) {
   failures.push("Patrick Hand is missing its SIL Open Font License text");
 }
+const notice = await readFile("NOTICE", "utf8");
+if (!notice.includes("Apache License, Version 2.0") || !notice.includes("Rough.js") || !notice.includes("Patrick Hand") || !notice.includes("ATTRIBUTION.md")) {
+  failures.push("NOTICE is missing the Apache license, bundled third party notices, or filter list attribution path");
+}
+const attribution = await readFile("packages/lists/ATTRIBUTION.md", "utf8");
+if (!attribution.includes("EasyList") || !attribution.includes("uBlock Origin") || !attribution.includes("URLhaus")) {
+  failures.push("filter list attribution is missing a required third party list notice");
+}
 
 if (failures.length > 0) {
   process.stderr.write(`${failures.join("\n")}\n`);

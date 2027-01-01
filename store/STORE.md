@@ -1,6 +1,6 @@
 # Store listing
 
-This file holds the Chrome Web Store listing text, the screenshot set, the permission justifications, and the privacy disclosure for Adblock, and the privacy wording here follows [PRIVACY.md](PRIVACY.md) so that a store reviewer and a person installing the extension read the same account of what the software does with data. The screenshots live in `store/screenshots` and were captured from the real popup, settings, request log, and element picker surfaces at the 1280 by 800 size the store listing asks for.
+This file holds the Chrome Web Store listing text, the screenshot set, the permission justifications, and the privacy disclosure for Adblock, and the privacy wording here follows [PRIVACY.md](../PRIVACY.md) so that a store reviewer and a person installing the extension read the same account of what the software does with data. The screenshots live in `screenshots` and were captured from the real popup, settings, request log, and element picker surfaces at the 1280 by 800 size the store listing asks for.
 
 ## Name and short description
 
@@ -20,23 +20,23 @@ Adblock is open source software licensed under the Apache License, Version 2.0, 
 
 The first screenshot shows a sample article after the packaged cosmetic rules have hidden a common advertising block, while a leftover box remains on the page so a person can still see what the element picker is for.
 
-![A sample article after packaged cosmetic rules hid a common advertising block](store/screenshots/01-protected-page.png)
+![A sample article after packaged cosmetic rules hid a common advertising block](screenshots/01-protected-page.png)
 
 The second screenshot shows the protection tab of the popup over that same page, with the blocked count for the tab, the current host, the pause control, the global protection control, the element picker, and the path into the request log.
 
-![The Adblock protection popup over the sample article](store/screenshots/02-protection-popup.png)
+![The Adblock protection popup over the sample article](screenshots/02-protection-popup.png)
 
 The third screenshot shows the settings tab in the same popup, with the allowlist, a saved custom hide, and the rest of the local controls that stay on the machine.
 
-![The Adblock settings tab with the allowlist and custom filters](store/screenshots/03-settings-popup.png)
+![The Adblock settings tab with the allowlist and custom filters](screenshots/03-settings-popup.png)
 
 The fourth screenshot shows the request log page after recording has been turned on, including a blocked advertising script and ordinary page requests, with the note that the log stays on the machine and a control to clear it.
 
-![The local Adblock request log with a blocked advertising request](store/screenshots/04-request-log.png)
+![The local Adblock request log with a blocked advertising request](screenshots/04-request-log.png)
 
 The fifth screenshot shows the element picker on the sample page, with the leftover box highlighted and the on page instruction to click an element or press Escape to cancel.
 
-![The Adblock element picker highlighting a leftover box on the sample page](store/screenshots/05-element-picker.png)
+![The Adblock element picker highlighting a leftover box on the sample page](screenshots/05-element-picker.png)
 
 ## Single purpose
 

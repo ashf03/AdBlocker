@@ -22,12 +22,17 @@ const lockedPaths = [
   "tools/diagnose.sh",
   "tools/scan-licenses.mjs",
   "tools/scan-secrets.mjs",
-  ".github/workflows/ci.yml"
+  ".github/workflows/ci.yml",
+  "LICENSE",
+  "NOTICE",
+  "SECURITY.md",
+  "packages/lists/ATTRIBUTION.md",
+  "store/STORE.md"
 ];
 
 test("the production layout keeps every locked component on disk", async () => {
   for (const path of lockedPaths) {
     await access(path);
   }
-  assert.equal(lockedPaths.length, 18);
+  assert.equal(lockedPaths.length, 23);
 });

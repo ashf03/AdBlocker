@@ -22,6 +22,7 @@ function findRepoRoot(start = dirname(fileURLToPath(import.meta.url))): string {
 
 const requiredPaths = [
   "LICENSE",
+  "NOTICE",
   "README.md",
   "packages/lists/ATTRIBUTION.md",
   "packages/lists/catalog/default.json",

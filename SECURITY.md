@@ -4,7 +4,7 @@ Adblock sits on a sensitive boundary, because it can observe request metadata in
 
 ## Supported versions
 
-Until the first public tagged release, only the current default branch is supported, and fixes will land there. After the first release, this section will name each supported line and the date on which security fixes for that line will stop.
+Version 0.1.x is the supported line for the first public release, and security fixes for that line will land on the default branch and in a later 0.1 patch release when a fix is ready. Support for 0.1.x continues until a later tagged release line is published, and this section will then name the replacement support window.
 
 ## How to report a vulnerability
 

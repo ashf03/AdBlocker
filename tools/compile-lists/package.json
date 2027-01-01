@@ -1,6 +1,6 @@
 {
   "name": "@adblock/compile-lists",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
@@ -9,7 +9,7 @@
     "build": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@adblock/engine": "0.0.0",
-    "@adblock/lists": "0.0.0"
+    "@adblock/engine": "0.1.0",
+    "@adblock/lists": "0.1.0"
   }
 }

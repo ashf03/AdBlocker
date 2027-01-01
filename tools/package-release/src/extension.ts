@@ -125,6 +125,8 @@ export async function packageExtension(root: string): Promise<PackageResult> {
   await copyTree(join(extensionRoot, "dist"), join(unpackedDir, "dist"));
   await copyTree(join(extensionRoot, "artifacts"), join(unpackedDir, "artifacts"));
   await cp(join(root, "LICENSE"), join(unpackedDir, "LICENSE"));
+  await cp(join(root, "NOTICE"), join(unpackedDir, "NOTICE"));
+  await cp(join(root, "packages/lists/ATTRIBUTION.md"), join(unpackedDir, "ATTRIBUTION.md"));
 
   await mkdir(storeDir, { recursive: true });
   await copyTree(unpackedDir, storeDir);
