@@ -46,7 +46,11 @@ Blocking decisions are made on the user's machine. The project does not operate 
 
 ## Security
 
-Security issues should be reported through the process in [SECURITY.md](SECURITY.md) so that a fix can be prepared before details are published, and reports should stay private until that fix is available to users.
+Security issues should be reported through the private form at https://github.com/ashf03/AdBlocker/security/advisories/new so that a fix can be prepared before details are published, and reports should stay private until that fix is available to users. The full policy is in [SECURITY.md](SECURITY.md).
+
+## Support
+
+Install questions, broken pages, and other product help belong in [SUPPORT.md](SUPPORT.md). Public defects and feature requests go to https://github.com/ashf03/AdBlocker/issues, and suspected vulnerabilities stay on the private security form.
 
 ## Contributing
 

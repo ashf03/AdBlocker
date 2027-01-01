@@ -8,7 +8,7 @@ Version 0.1.x is the supported line for the first public release, and security f
 
 ## How to report a vulnerability
 
-Please report suspected vulnerabilities through a private channel, and keep the details out of public issues, discussions, and social posts until a fix is available. Use GitHub private vulnerability reporting on this repository when that feature is available. If private reporting is not available, contact the repository owner and put the words security report in the subject so that the message is handled ahead of ordinary mail.
+Please report suspected vulnerabilities through the private form at https://github.com/ashf03/AdBlocker/security/advisories/new, and keep the details out of public issues, discussions, and social posts until a fix is available. That form is the private vulnerability reporting path for this repository. If the form is unavailable, open a public issue that asks for a private contact and leave the vulnerability details out of that issue.
 
 A useful report includes the affected component, such as the Chromium extension or the list updater, the version or commit, the environment, the impact you observed, and the smallest set of steps that reproduces the issue. Proof of concept material is welcome when it stays within systems you own or are authorized to test. Please avoid accessing data that is not yours, degrading service for other people, or publishing exploit details while a fix is in progress.
 

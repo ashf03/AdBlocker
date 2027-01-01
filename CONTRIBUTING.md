@@ -8,7 +8,7 @@ Please read [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [SECURITY.md](SECURITY.md)
 
 ## How to propose a change
 
-Open an issue when the work is large enough that design discussion will save wasted implementation, and describe the user visible behavior, the components involved, and any permission or privilege change. A focused fix may arrive as a pull request directly, and each change should stay reviewable, explain why it exists, and include tests when it touches parsing, compilation, matching, or update verification.
+Open an issue at https://github.com/ashf03/AdBlocker/issues when the work is large enough that design discussion will save wasted implementation, and describe the user visible behavior, the components involved, and any permission or privilege change. A focused fix may arrive as a pull request directly, and each change should stay reviewable, explain why it exists, and include tests when it touches parsing, compilation, matching, or update verification.
 
 ## Development standards
 
@@ -20,4 +20,4 @@ Maintainers review for correctness, security, privacy, license compatibility, an
 
 ## Reporting problems
 
-Open a public issue for defects and feature requests, and report vulnerabilities privately through [SECURITY.md](SECURITY.md).
+Open a public issue at https://github.com/ashf03/AdBlocker/issues for defects and feature requests, report vulnerabilities privately through [SECURITY.md](SECURITY.md), and use [SUPPORT.md](SUPPORT.md) when you need the full set of contribution, security, and support paths.

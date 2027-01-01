@@ -2,6 +2,10 @@
 
 All notable changes to Adblock will be recorded in this file. The format follows a simple dated release history, and versions use semantic versioning from the first public release onward.
 
+## Unreleased
+
+The public repository now names the contribution, security, and support paths, including the issue tracker at https://github.com/ashf03/AdBlocker/issues and the private vulnerability form at https://github.com/ashf03/AdBlocker/security/advisories/new.
+
 ## 0.1.0 - 2027-01-01
 
 This is the first public release of Adblock as a Chromium extension. The repository contains the open source foundation, including the Apache License, Version 2.0, with copyright held by ash manvi, community standards, security and privacy documents, contribution guidance, and the third party notices in NOTICE. The production layout covers the shared filter engine, Chromium extension, list tooling, tests, and release packaging. The data flow runs from list download and verification through compilation, extension enforcement, allowlists, and the user interface. Compilation records Chromium Manifest V3 quotas and keeps higher value filters first. The filter engine parses Adblock Plus and uBlock Origin network, cosmetic, and scriptlet filters, compiles stable declarativeNetRequest rules with redirect resources, records list versions and quota pressure, and covers those paths with tests that use public list fragments. Regular expressions that Chromium RE2 cannot load, including lookahead, lookbehind, backreferences, and patterns whose compiled memory would exceed 2,048 bytes, are rejected so an unpacked extension can install the compiled static rulesets. Match-case filters stay case sensitive through the declarativeNetRequest condition. The default catalog selects public lists for advertising, privacy, malware, compatibility, and regional coverage, records each list URL, cadence, and license, downloads and verifies those lists before compilation, refuses to activate a corrupt or truncated payload, and writes attribution that names the list authors and the licenses that apply to adapted rules. A failed list update restores the previous compiled bundle.

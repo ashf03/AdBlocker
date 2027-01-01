@@ -27,12 +27,15 @@ const lockedPaths = [
   "NOTICE",
   "SECURITY.md",
   "packages/lists/ATTRIBUTION.md",
-  "store/STORE.md"
+  "store/STORE.md",
+  "SUPPORT.md",
+  "CONTRIBUTING.md",
+  ".github/ISSUE_TEMPLATE/config.yml"
 ];
 
 test("the production layout keeps every locked component on disk", async () => {
   for (const path of lockedPaths) {
     await access(path);
   }
-  assert.equal(lockedPaths.length, 23);
+  assert.equal(lockedPaths.length, 26);
 });

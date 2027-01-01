@@ -32,4 +32,8 @@ The project is a general purpose utility and is not directed at children. It doe
 
 ## Changes
 
-If the privacy behavior of the product changes, this document will change in the same release, and the README will continue to point here as the binding description of what the software does with data.
+If the privacy behavior of the product changes, this document will change in the same release, and the README will continue to point here as the binding description of what the software does with data. The public copy of this policy is https://github.com/ashf03/AdBlocker/blob/main/PRIVACY.md.
+
+## Chrome Web Store limited use
+
+The use of information received from the extension's browsing related APIs adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements. Adblock uses request metadata, page markup, and local settings only to provide its single purpose of blocking advertising, tracking, and related nuisance or malicious requests, and of hiding leftover advertising markup. That information stays on the device, and the maintainers do not receive it.

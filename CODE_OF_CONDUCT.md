@@ -20,7 +20,7 @@ This code applies in every project space, including the repository, issue tracke
 
 ## Reporting
 
-If you experience or witness a violation, report it privately to the maintainers and mark the report as a conduct concern. Reports will be reviewed promptly and fairly, and maintainers are obligated to protect the privacy and security of the person who reported the incident. If a report concerns a maintainer, the remaining maintainers will handle it, and if that is impossible the reporter should use the private security contact in [SECURITY.md](SECURITY.md) and state that the matter is a conduct issue.
+If you experience or witness a violation, report it privately through https://github.com/ashf03/AdBlocker/security/advisories/new and mark the report as a conduct concern. Reports will be reviewed promptly and fairly, and maintainers are obligated to protect the privacy and security of the person who reported the incident. If a report concerns a maintainer, the remaining maintainers will handle it, and if that is impossible the reporter should use that same private form and state that the matter is a conduct issue.
 
 ## Enforcement guidelines
 

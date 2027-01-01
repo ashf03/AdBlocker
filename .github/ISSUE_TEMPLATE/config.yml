@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/ashf03/AdBlocker/security/advisories/new
+    about: Report a suspected vulnerability privately. Do not open a public issue for exploit details.
+  - name: Support paths
+    url: https://github.com/ashf03/AdBlocker/blob/main/SUPPORT.md
+    about: Find the support path for install questions, defects, conduct reports, and private vulnerability reports.
+  - name: Contributing
+    url: https://github.com/ashf03/AdBlocker/blob/main/CONTRIBUTING.md
+    about: Read the contribution path before opening a change.
